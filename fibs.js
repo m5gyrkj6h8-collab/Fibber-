@@ -1,0 +1,86 @@
+/* Fibber's voice and first screen. Loaded in the head, before the other scripts.
+   1. Adds everyday claims and puts them first in the daily three.
+   2. Adds the "What did you hear?" box and group chat replies.
+   3. Rewrites wording. The marketing is the villain, never the player. */
+(function () {
+const MORE = [
+  { id: 'hyper', topic: 'Food', say: 'Sugar makes kids hyper', verdict: 'false', why: 'A review that pooled 23 controlled studies found sugar did not change how children behave.', catch: 'A small effect in some children cannot be ruled out. Too much sugar is still bad for teeth.', src: 'JAMA review, 1995', url: 'https://pubmed.ncbi.nlm.nih.gov/7474248/', key: 'hyper(?:active)?\\b|sugar (?:rush|high)|sugar.{0,25}(?:kids?|child)', art: ['bag', 'Party Mix', '#ff9ccc', '#e8290b'] },
+  { id: 'eggs', topic: 'Food', say: 'Eggs are bad for your heart, so limit them to three a week', verdict: 'false', why: 'That is old advice. The British Heart Foundation says there is no recommended limit on eggs as part of a balanced diet.', catch: 'If you have very high cholesterol or a heart condition, ask your GP or a dietitian.', src: 'British Heart Foundation', url: 'https://www.bhf.org.uk/what-we-do/news-from-the-bhf/news-archive/2015/may/eggs-and-cholesterol', key: '\\beggs?\\b', art: ['box', 'Six Eggs', '#ffd23f', '#e8290b'] },
+  { id: 'brekkie', topic: 'Food', say: 'Skipping breakfast makes you put on weight', verdict: 'false', why: 'A BMJ review of trials found no good evidence that skipping breakfast leads to weight gain.', catch: 'Breakfast can still be a good way to get fibre. If you have diabetes, ask your care team before changing meals.', src: 'BMJ', url: 'https://beta-www.bmj.com/company/?p=9621', key: 'breakfast', art: ['box', 'Morning Os', '#ffae00', '#7a2b00'] },
+  { id: 'honey', topic: 'Food', say: 'Honey does not count as sugar because it is natural', verdict: 'false', why: 'The NHS counts sugar in honey, maple syrup and agave as free sugars, the same group as table sugar.', catch: 'Adults should have no more than 30 g of free sugars a day. Never give honey to a baby under one.', src: 'NHS', url: 'https://www.nhs.uk/live-well/eat-well/food-types/how-does-sugar-in-our-diet-affect-our-health/', key: 'honey|agave|maple syrup|natural sugars?|refined sugar', art: ['tub', 'Pure Honey', '#ffb300', '#7a2b00'] },
+  { id: 'juice', topic: 'Food', say: 'Three glasses of juice is three of your 5 A Day', verdict: 'false', why: 'Juice and smoothies count as one portion at most, however much you drink.', catch: 'The NHS suggests no more than 150 ml a day in total, with a meal.', src: 'NHS', url: 'https://www.nhs.uk/healthier-families/food-facts/sugar/', key: 'juice|smoothie', art: ['can', 'Fruit Juice', '#ff7a1a', '#ffd23f'] },
+  { id: 'frozen', topic: 'Food', say: 'Frozen and tinned veg count towards your 5 A Day', verdict: 'true', why: 'Nearly every fresh, frozen, tinned or dried fruit and vegetable counts.', catch: 'Pick tins in water or natural juice.', src: 'NHS', url: 'https://www.nhs.uk/change4life/food-facts/five-a-day', key: 'frozen|tinned|canned|(?:5|five) a day', art: ['bag', 'Frozen Peas', '#17733b', '#d8f24b'] },
+  { id: 'spud', topic: 'Food', say: 'Potatoes do not count towards your 5 A Day', verdict: 'true', why: 'The NHS leaves them out. Sweet potatoes do count.', catch: 'Not counting is not the same as bad for you.', src: 'NHS', url: 'https://www.nhs.uk/change4life/food-facts/five-a-day', key: 'potato(?:es)?|\\bchips\\b', art: ['bag', 'Spuds', '#a34a12', '#ffd98a'] },
+];
+const FIRST = ['hyper', 'frozen', 'seed', 'eggs', 'vitd', 'collagen', 'honey', 'spud', 'prob', 'brekkie', 'protein', 'alkaline', 'juice', 'fibre', 'rawmilk', 'detox', 'ninety', 'acv', 'vitc', 'feed', 'natural', 'approved', 'liq', 'turmeric'];
+/* Same shuffle as app.js, first round only, so everyday claims land on the first days. */
+function arrange(all) {
+  const rank = f => { const i = FIRST.indexOf(f.id); return i < 0 ? FIRST.length : i; }, want = [...all].sort((a, b) => rank(a) - rank(b));
+  const o = all.map((_, i) => i), out = []; let r = 17;
+  for (let i = o.length - 1; i > 0; i--) { r = (r * 1103515245 + 12345) % 2147483648; const j = Math.floor(r / 2147483648 * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+  o.forEach((pos, n) => { out[pos] = want[n]; }); return out;
+}
+/* Returns up to three checked claims that match what was typed. It never invents a verdict. */
+const find = (t, facts) => { const s = t.replace(/[\u2018\u2019]/g, "'"); return facts.map(f => [f, (s.match(new RegExp(f.key, 'gi')) || []).join('').length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]); };
+const LINE = { true: 'This one is real.', unproven: 'Nobody has proved this one.', false: 'This one is a fib.' };
+const chat = (f, link) => `About \u201c${f.say}\u201d\n\n${LINE[f.verdict]} ${f.why}\n\nSource: ${f.src}, ${f.url}${link ? `\nChecked on Fibber: ${link}` : ''}`;
+if (typeof module !== 'undefined') module.exports = { MORE, arrange, find, chat, FIRST };
+if (typeof document === 'undefined') return;
+
+let F; Object.defineProperty(globalThis, 'FACTS', { configurable: true, get: () => F, set: v => { F = arrange([...v, ...MORE]); } });
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), pick = l => l[Math.floor(Math.random() * l.length)];
+  const h1 = (v, t) => { document.querySelector(`#v-${v} h1`).textContent = t; }, home = window.claude ? '' : location.origin + location.pathname;
+  document.head.insertAdjacentHTML('beforeend', `<style>body nav{grid-template-columns:repeat(4,1fr)}#v-play .stage{height:236px}#v-play .stage svg{height:228px}#ask{margin:0 0 20px;padding:16px;background:#fff;border-radius:26px}#ask label{display:block;font:400 25px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:10px}#ask .row{display:grid;grid-template-columns:1fr auto;gap:8px}#ask .row .b{width:auto;padding:10px 18px}#ask .lk{display:block;margin-top:4px;padding:0;text-align:left}#ans:not(:empty){margin-top:12px}.vtag{display:inline-block;padding:5px 13px;border-radius:99px;font-weight:800;margin:8px 0;background:var(--ink);color:#fff}.true .vtag{background:var(--lime);color:var(--ink)}.false .vtag{background:var(--red)}#ans .vd{display:none}</style>`);
+
+  /* The box */
+  $('v-play').insertAdjacentHTML('afterbegin', `<form id="ask"><label for="heard">What did you hear?</label><div class="row"><input id="heard" autocomplete="off" enterkeyhint="search" placeholder="Eggs are bad for you"><button class="b red">Check</button></div><button type="button" class="lk" id="toPack">Or check a pack</button><div id="ans" aria-live="polite"></div></form>`);
+  const why = f => `<p>${esc(f.why)}</p><p style="margin-top:8px"><strong>Worth knowing:</strong> ${esc(f.catch)}</p><p class="small" style="margin:8px 0 12px">Source: <a href="${f.url}">${esc(f.src)}</a></p>`;
+  const WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
+  $('ask').onsubmit = e => {
+    e.preventDefault(); const t = $('heard').value.trim(); if (!t) { $('heard').focus(); return; } $('heard').blur();
+    const hits = find(t, FACTS);
+    $('ans').innerHTML = hits.length ? `<p class="small">${hits.length > 1 ? 'The closest claims we have checked' : 'The closest claim we have checked'}:</p>` + hits.map(f => `<div class="cl ${f.verdict}" style="border-top:2px solid var(--pink);padding-top:14px"><h3>\u201c${esc(f.say)}\u201d</h3><span class="vtag">${WORD[f.verdict]}</span>${why(f)}<button type="button" class="b" data-send="${f.id}">Send to the group chat</button><p class="small" role="status"></p></div>`).join('')
+      : '<h3>We have not checked that one</h3><p style="margin-top:6px">So we will not guess. Try one main word, such as eggs or collagen, or search the <a href="https://www.nhs.uk/search/">NHS website</a>.</p>';
+  };
+  $('toPack').onclick = () => { $('mPack').click(); location.hash = 'check'; };
+
+  /* Group chat replies */
+  async function send(f, note) {
+    const text = chat(f, home);
+    try { if (navigator.share && !window.claude) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it in the chat.'; } }
+    catch (e) { if (e?.name !== 'AbortError') note.textContent = 'Sharing is blocked here. Take a screenshot instead.'; }
+  }
+  $('ans').addEventListener('click', e => { const id = e.target.dataset.send; if (id) send(FACTS.find(f => f.id === id), e.target.nextElementSibling); });
+  $('msg').insertAdjacentHTML('beforebegin', '<button class="b line" id="toChat" style="margin-top:10px">Send to the group chat</button>');
+  const shown = () => FACTS.find(f => `\u201c${f.say}\u201d` === $('q').textContent);
+  $('toChat').onclick = () => { const f = shown(); if (f) send(f, $('msg')); };
+
+  /* Quiz lines */
+  document.querySelector('#guess [data-v=false]').textContent = 'Fib';
+  const WIN = { false: ['Nice try, marketing.', 'You saw right through it.', 'Fib busted.'], true: ['Sharp. This one is real.', 'Good eye. It checks out.'], unproven: ['Good instinct. Nobody has proved it.', 'Spot on. The proof is not there.'] };
+  const LOSE = { false: 'Sneaky one, that. It is a fib.', true: 'Sounds like a fib, but it is real.', unproven: 'Sneaky. Nobody has proved it either way.' };
+  const guess = $('guess').onclick;
+  $('guess').onclick = e => { const v = e.target.dataset.v, f = shown(); if (!v || !f || $('guess').hidden) return; guess(e); $('said').textContent = v === f.verdict ? pick(WIN[f.verdict]) : LOSE[f.verdict]; };
+  const left = () => { const n = new Date(), m = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 6e4); return m > 59 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+  const end = document.querySelector('#dayEnd .sheet > p:last-child');
+  const day = () => { const r = (globalThis.S?.daily?.res || []).filter(Boolean).length; $('dayH').textContent = ['The fibbers won today', 'They got two past you', 'Nearly unfoolable', 'Unfoolable'][r]; end.textContent = `Everyone gets the same three. Next ones in ${left()}.`; };
+  setInterval(day, 3e4);
+
+  /* Pages */
+  h1('facts', 'The fib files'); h1('check', 'Is it fibbing?');
+  document.querySelector('nav a[href="#facts"]').textContent = 'Fib files';
+  const you = document.querySelector('nav a[href="#you"]'), st = document.querySelector('nav a[href="#stack"]'); st.hidden = true;
+  $('inst').insertAdjacentHTML('beforebegin', '<div class="sheet"><h2>Your supplements</h2><p style="margin-top:6px">See if the vitamins and supplements you take add up to too much.</p><a class="b" href="#stack" style="display:grid;place-items:center;text-decoration:none;margin-top:12px">Check my supplements</a></div>');
+  $('v-stack').insertAdjacentHTML('afterbegin', '<p style="margin-bottom:12px"><a href="#you">Back to You</a></p>');
+  const mark = () => { if (location.hash === '#stack') you.setAttribute('aria-current', 'page'); }; addEventListener('hashchange', mark); mark();
+
+  /* Words that the other scripts write */
+  const SWAP = { False: 'Fib', 'From the fact shelf': 'From the fib files', 'Not on the fact shelf yet': 'Not in the fib files yet', 'Truth score': 'How hard you are to fool' };
+  const words = () => document.querySelectorAll('.vd,.stamp,.log b,h2').forEach(n => { if (!n.children.length && SWAP[n.textContent]) n.textContent = SWAP[n.textContent]; });
+  document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search the files'; });
+  document.querySelectorAll('#v-facts p').forEach(p => { if (p.textContent.startsWith('True:')) p.innerHTML = p.innerHTML.replace('False:', 'Fib:'); });
+  const tick = () => { words(); if (!$('dayEnd').hidden && $('dayH').dataset.t !== $('dayH').textContent) { day(); $('dayH').dataset.t = $('dayH').textContent; } };
+  tick(); new MutationObserver(tick).observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+});
+})();
