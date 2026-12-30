@@ -1,7 +1,7 @@
 /* Fibber's voice and first screen. Loaded in the head, before the other scripts.
    1. Adds everyday claims and puts them first in the daily three.
    2. Adds the "What did you hear?" box and group chat replies.
-   3. Rewrites wording. The marketing is the villain, never the player. */
+   3. Makes the app a checker first. The quiz is optional and lives in Fib files. */
 (function () {
 const MORE = [
   { id: 'hyper', topic: 'Food', say: 'Sugar makes kids hyper', verdict: 'false', why: 'A review that pooled 23 controlled studies found sugar did not change how children behave.', catch: 'A small effect in some children cannot be ruled out. Too much sugar is still bad for teeth.', src: 'JAMA review, 1995', url: 'https://pubmed.ncbi.nlm.nih.gov/7474248/', key: 'hyper(?:active)?\\b|sugar (?:rush|high)|sugar.{0,25}(?:kids?|child)', art: ['bag', 'Party Mix', '#ff9ccc', '#e8290b'] },
@@ -29,12 +29,12 @@ if (typeof document === 'undefined') return;
 
 let F; Object.defineProperty(globalThis, 'FACTS', { configurable: true, get: () => F, set: v => { F = arrange([...v, ...MORE]); } });
 document.addEventListener('DOMContentLoaded', () => {
-  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), pick = l => l[Math.floor(Math.random() * l.length)];
+  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const h1 = (v, t) => { document.querySelector(`#v-${v} h1`).textContent = t; }, home = window.claude ? '' : location.origin + location.pathname;
-  document.head.insertAdjacentHTML('beforeend', `<style>body nav{grid-template-columns:repeat(4,1fr)}#v-play .stage{height:236px}#v-play .stage svg{height:228px}#ask{margin:0 0 20px;padding:16px;background:#fff;border-radius:26px}#ask label{display:block;font:400 25px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:10px}#ask .row{display:grid;grid-template-columns:1fr auto;gap:8px}#ask .row .b{width:auto;padding:10px 18px}#ask .lk{display:block;margin-top:4px;padding:0;text-align:left}#ans:not(:empty){margin-top:12px}.vtag{display:inline-block;padding:5px 13px;border-radius:99px;font-weight:800;margin:8px 0;background:var(--ink);color:#fff}.true .vtag{background:var(--lime);color:var(--ink)}.false .vtag{background:var(--red)}#ans .vd{display:none}</style>`);
+  document.head.insertAdjacentHTML('beforeend', `<style>body nav{grid-template-columns:repeat(4,1fr)}#v-play .stage{height:236px}#v-play .stage svg{height:228px}#ask{margin:0 0 20px;padding:16px;background:#fff;border-radius:26px}#ask label{display:block;font:400 25px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:10px}#ask .row{display:grid;grid-template-columns:1fr auto;gap:8px}#ask .row .b{width:auto;padding:10px 18px}#toPack{margin-top:10px}#ans:not(:empty){margin-top:12px}.vtag{display:inline-block;padding:5px 13px;border-radius:99px;font-weight:800;margin:8px 0;background:var(--ink);color:#fff}.true .vtag{background:var(--lime);color:var(--ink)}.false .vtag{background:var(--red)}#ans .vd,#daily .vd{display:none}#streak,body:not(.quiz) #round,body:not(.quiz) #dayEnd,body:not(.quiz) #quizBack,body.quiz #ask,body.quiz #home{display:none!important}#home h2{margin:22px 0 10px}#home .chips{margin:0}</style>`);
 
   /* The box */
-  $('v-play').insertAdjacentHTML('afterbegin', `<form id="ask"><label for="heard">What did you hear?</label><div class="row"><input id="heard" autocomplete="off" enterkeyhint="search" placeholder="Eggs are bad for you"><button class="b red">Check</button></div><button type="button" class="lk" id="toPack">Or check a pack</button><div id="ans" aria-live="polite"></div></form>`);
+  $('v-play').insertAdjacentHTML('afterbegin', `<form id="ask"><label for="heard">What did you hear?</label><div class="row"><input id="heard" autocomplete="off" enterkeyhint="search" placeholder="Eggs are bad for you"><button class="b red">Check</button></div><button type="button" class="b line" id="toPack">Check a pack</button><div id="ans" aria-live="polite"></div></form>`);
   const why = f => `<p>${esc(f.why)}</p><p style="margin-top:8px"><strong>Worth knowing:</strong> ${esc(f.catch)}</p><p class="small" style="margin:8px 0 12px">Source: <a href="${f.url}">${esc(f.src)}</a></p>`;
   const WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
   $('ask').onsubmit = e => {
@@ -44,6 +44,12 @@ document.addEventListener('DOMContentLoaded', () => {
       : '<h3>We have not checked that one</h3><p style="margin-top:6px">So we will not guess. Try one main word, such as eggs or collagen, or search the <a href="https://www.nhs.uk/search/">NHS website</a>.</p>';
   };
   $('toPack').onclick = () => { $('mPack').click(); location.hash = 'check'; };
+
+  /* Home: shortcuts and one checked claim a day, with the answer shown */
+  const ASKED = [['Eggs', 'eggs'], ['Sugar and kids', 'sugar kids'], ['Seed oils', 'seed oils'], ['Honey', 'honey'], ['Collagen', 'collagen'], ['Vitamin D', 'vitamin d'], ['Detox tea', 'detox'], ['Breakfast', 'breakfast'], ['Probiotics', 'probiotic'], ['Juice', 'juice']];
+  const n = Math.max(0, Math.floor((new Date().setHours(12) - new Date(2026, 11, 30, 12)) / 864e5 + .1)), f0 = FACTS.find(f => f.id === FIRST[n % FIRST.length]);
+  $('ask').insertAdjacentHTML('afterend', `<div id="home"><h2>Or pick one</h2><div class="chips">${ASKED.map(([t, q]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div><h2>Claim of the day</h2><div class="sheet ${f0.verdict}" id="daily" style="margin-top:0"><h3>\u201c${esc(f0.say)}\u201d</h3><span class="vtag">${WORD[f0.verdict]}</span>${why(f0)}<button type="button" class="b" data-send="${f0.id}">Send to the group chat</button><p class="small" role="status"></p></div></div><p id="quizBack" style="margin-bottom:12px"><a href="#facts">Back to Fib files</a></p>`);
+  $('home').onclick = e => { const q = e.target.dataset.q, id = e.target.dataset.send; if (q) { $('heard').value = q; $('ask').requestSubmit(); scrollTo(0, 0); } if (id) send(f0, e.target.nextElementSibling); };
 
   /* Group chat replies */
   async function send(f, note) {
@@ -58,25 +64,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* Quiz lines */
   document.querySelector('#guess [data-v=false]').textContent = 'Fib';
-  const WIN = { false: ['Nice try, marketing.', 'You saw right through it.', 'Fib busted.'], true: ['Sharp. This one is real.', 'Good eye. It checks out.'], unproven: ['Good instinct. Nobody has proved it.', 'Spot on. The proof is not there.'] };
-  const LOSE = { false: 'Sneaky one, that. It is a fib.', true: 'Sounds like a fib, but it is real.', unproven: 'Sneaky. Nobody has proved it either way.' };
+  const PLAIN = { true: 'This one is true.', unproven: 'This one is unproven.', false: 'This one is a fib.' };
   const guess = $('guess').onclick;
-  $('guess').onclick = e => { const v = e.target.dataset.v, f = shown(); if (!v || !f || $('guess').hidden) return; guess(e); $('said').textContent = v === f.verdict ? pick(WIN[f.verdict]) : LOSE[f.verdict]; };
-  const left = () => { const n = new Date(), m = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 6e4); return m > 59 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+  $('guess').onclick = e => { const v = e.target.dataset.v, f = shown(); if (!v || !f || $('guess').hidden) return; guess(e); $('said').textContent = PLAIN[f.verdict]; };
   const end = document.querySelector('#dayEnd .sheet > p:last-child');
-  const day = () => { const r = (globalThis.S?.daily?.res || []).filter(Boolean).length; $('dayH').textContent = ['The fibbers won today', 'They got two past you', 'Nearly unfoolable', 'Unfoolable'][r]; end.textContent = `Everyone gets the same three. Next ones in ${left()}.`; };
-  setInterval(day, 3e4);
+  const day = () => { const r = (globalThis.S?.daily?.res || []).filter(Boolean).length; $('dayH').textContent = `${r} out of 3`; end.textContent = 'Three different claims tomorrow.'; };
 
   /* Pages */
   h1('facts', 'The fib files'); h1('check', 'Is it fibbing?');
-  document.querySelector('nav a[href="#facts"]').textContent = 'Fib files';
+  document.querySelector('nav a[href="#facts"]').textContent = 'Fib files'; document.querySelector('nav a[href="#play"]').textContent = 'Home';
+  $('hit').closest('.sheet').hidden = true;
+  $('v-facts').insertAdjacentHTML('beforeend', '<div class="sheet"><h3>Test yourself</h3><p style="margin:6px 0 12px">Guess three claims before you see the answers.</p><button class="b line" id="toQuiz">Start the quiz</button></div>');
+  $('toQuiz').onclick = () => { document.body.classList.add('quiz'); location.hash = 'play'; };
+  addEventListener('hashchange', () => { if (!/^#play$/.test(location.hash)) document.body.classList.remove('quiz'); });
+  document.querySelector('nav a[href="#play"]').addEventListener('click', () => document.body.classList.remove('quiz'));
   const you = document.querySelector('nav a[href="#you"]'), st = document.querySelector('nav a[href="#stack"]'); st.hidden = true;
   $('inst').insertAdjacentHTML('beforebegin', '<div class="sheet"><h2>Your supplements</h2><p style="margin-top:6px">See if the vitamins and supplements you take add up to too much.</p><a class="b" href="#stack" style="display:grid;place-items:center;text-decoration:none;margin-top:12px">Check my supplements</a></div>');
   $('v-stack').insertAdjacentHTML('afterbegin', '<p style="margin-bottom:12px"><a href="#you">Back to You</a></p>');
   const mark = () => { if (location.hash === '#stack') you.setAttribute('aria-current', 'page'); }; addEventListener('hashchange', mark); mark();
 
   /* Words that the other scripts write */
-  const SWAP = { False: 'Fib', 'From the fact shelf': 'From the fib files', 'Not on the fact shelf yet': 'Not in the fib files yet', 'Truth score': 'How hard you are to fool' };
+  const SWAP = { False: 'Fib', 'From the fact shelf': 'From the fib files', 'Not on the fact shelf yet': 'Not in the fib files yet' };
   const words = () => document.querySelectorAll('.vd,.stamp,.log b,h2').forEach(n => { if (!n.children.length && SWAP[n.textContent]) n.textContent = SWAP[n.textContent]; });
   document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search the files'; });
   document.querySelectorAll('#v-facts p').forEach(p => { if (p.textContent.startsWith('True:')) p.innerHTML = p.innerHTML.replace('False:', 'Fib:'); });
