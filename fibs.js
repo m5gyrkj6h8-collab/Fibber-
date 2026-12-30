@@ -12,7 +12,7 @@ const MORE = [
   { id: 'frozen', topic: 'Food', say: 'Frozen and tinned veg count towards your 5 A Day', verdict: 'true', why: 'Nearly every fresh, frozen, tinned or dried fruit and vegetable counts.', catch: 'Pick tins in water or natural juice.', src: 'NHS', url: 'https://www.nhs.uk/change4life/food-facts/five-a-day', key: 'frozen|tinned|canned|(?:5|five) a day', art: ['bag', 'Frozen Peas', '#17733b', '#d8f24b'] },
   { id: 'spud', topic: 'Food', say: 'Potatoes do not count towards your 5 A Day', verdict: 'true', why: 'The NHS leaves them out. Sweet potatoes do count.', catch: 'Not counting is not the same as bad for you.', src: 'NHS', url: 'https://www.nhs.uk/change4life/food-facts/five-a-day', key: 'potato(?:es)?|\\bchips\\b', art: ['bag', 'Spuds', '#a34a12', '#ffd98a'] },
 ];
-const FIRST = ['hyper', 'frozen', 'seed', 'eggs', 'vitd', 'collagen', 'honey', 'spud', 'prob', 'brekkie', 'protein', 'alkaline', 'juice', 'fibre', 'rawmilk', 'detox', 'ninety', 'acv', 'vitc', 'feed', 'natural', 'approved', 'liq', 'turmeric'];
+const FIRST = ['hyper', 'vitd', 'detox', 'frozen', 'eggs', 'acv', 'seed', 'honey', 'collagen', 'fibre', 'brekkie', 'vitc', 'juice', 'spud', 'prob', 'protein', 'alkaline', 'rawmilk', 'natural', 'feed', 'approved', 'ninety', 'liq', 'turmeric'];
 /* Same shuffle as app.js, first round only, so everyday claims land on the first days. */
 function arrange(all) {
   const rank = f => { const i = FIRST.indexOf(f.id); return i < 0 ? FIRST.length : i; }, want = [...all].sort((a, b) => rank(a) - rank(b));
@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>body nav{grid-template-columns:repeat(4,1fr)}#v-play .stage{height:236px}#v-play .stage svg{height:228px}#ask{margin:0 0 20px;padding:16px;background:#fff;border-radius:26px}#ask label{display:block;font:400 25px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:10px}#ask .row{display:grid;grid-template-columns:1fr auto;gap:8px}#ask .row .b{width:auto;padding:10px 18px}#toPack{margin-top:10px}#ans:not(:empty){margin-top:12px}.vtag{display:inline-block;padding:5px 13px;border-radius:99px;font-weight:800;margin:8px 0;background:var(--ink);color:#fff}.true .vtag{background:var(--lime);color:var(--ink)}.false .vtag{background:var(--red)}#ans .vd,#daily .vd{display:none}#streak,body:not(.quiz) #round,body:not(.quiz) #dayEnd,body:not(.quiz) #quizBack,body.quiz #ask,body.quiz #home{display:none!important}#home h2{margin:22px 0 10px}#home .chips{margin:0}</style>`);
 
   /* The box */
-  $('v-play').insertAdjacentHTML('afterbegin', `<form id="ask"><label for="heard">What did you hear?</label><div class="row"><input id="heard" autocomplete="off" enterkeyhint="search" placeholder="Eggs are bad for you"><button class="b red">Check</button></div><button type="button" class="b line" id="toPack">Check a pack</button><div id="ans" aria-live="polite"></div></form>`);
+  $('v-play').insertAdjacentHTML('afterbegin', `<form id="ask"><label for="heard">What did you hear?</label><div class="row"><input id="heard" autocomplete="off" enterkeyhint="search" placeholder="Eggs are bad for you"><button class="b red">Check</button></div><div id="ans" aria-live="polite"></div></form>`);
   const why = f => `<p>${esc(f.why)}</p><p style="margin-top:8px"><strong>Worth knowing:</strong> ${esc(f.catch)}</p><p class="small" style="margin:8px 0 12px">Source: <a href="${f.url}">${esc(f.src)}</a></p>`;
   const WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
   $('ask').onsubmit = e => {
@@ -43,13 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
     $('ans').innerHTML = hits.length ? `<p class="small">${hits.length > 1 ? 'The closest claims we have checked' : 'The closest claim we have checked'}:</p>` + hits.map(f => `<div class="cl ${f.verdict}" style="border-top:2px solid var(--pink);padding-top:14px"><h3>\u201c${esc(f.say)}\u201d</h3><span class="vtag">${WORD[f.verdict]}</span>${why(f)}<button type="button" class="b" data-send="${f.id}">Send to the group chat</button><p class="small" role="status"></p></div>`).join('')
       : '<h3>We have not checked that one</h3><p style="margin-top:6px">So we will not guess. Try one main word, such as eggs or collagen, or search the <a href="https://www.nhs.uk/search/">NHS website</a>.</p>';
   };
-  $('toPack').onclick = () => { $('mPack').click(); location.hash = 'check'; };
+  const toPack = () => { $('mPack').click(); location.hash = 'check'; };
 
   /* Home: shortcuts and one checked claim a day, with the answer shown */
-  const ASKED = [['Eggs', 'eggs'], ['Sugar and kids', 'sugar kids'], ['Seed oils', 'seed oils'], ['Honey', 'honey'], ['Collagen', 'collagen'], ['Vitamin D', 'vitamin d'], ['Detox tea', 'detox'], ['Breakfast', 'breakfast'], ['Probiotics', 'probiotic'], ['Juice', 'juice']];
+  const ASKED = [['Detox tea', 'detox'], ['Vitamin D', 'vitamin d'], ['Sugar and kids', 'sugar kids'], ['Eggs', 'eggs'], ['Seed oils', 'seed oils'], ['Collagen', 'collagen']];
   const n = Math.max(0, Math.floor((new Date().setHours(12) - new Date(2026, 11, 30, 12)) / 864e5 + .1)), f0 = FACTS.find(f => f.id === FIRST[n % FIRST.length]);
-  $('ask').insertAdjacentHTML('afterend', `<div id="home"><h2>Or pick one</h2><div class="chips">${ASKED.map(([t, q]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div><h2>Claim of the day</h2><div class="sheet ${f0.verdict}" id="daily" style="margin-top:0"><h3>\u201c${esc(f0.say)}\u201d</h3><span class="vtag">${WORD[f0.verdict]}</span>${why(f0)}<button type="button" class="b" data-send="${f0.id}">Send to the group chat</button><p class="small" role="status"></p></div></div><p id="quizBack" style="margin-bottom:12px"><a href="#facts">Back to Fib files</a></p>`);
-  $('home').onclick = e => { const q = e.target.dataset.q, id = e.target.dataset.send; if (q) { $('heard').value = q; $('ask').requestSubmit(); scrollTo(0, 0); } if (id) send(f0, e.target.nextElementSibling); };
+  $('ask').insertAdjacentHTML('afterend', `<div id="home"><h2>Or pick one</h2><div class="chips">${ASKED.map(([t, q]) => `<button type="button" data-q="${q}">${t}</button>`).join('')}</div><button type="button" class="b" id="toPack" style="margin-top:20px">Scan a pack</button><h2>Claim of the day</h2><div class="sheet ${f0.verdict}" id="daily" style="margin-top:0"><h3>\u201c${esc(f0.say)}\u201d</h3><span class="vtag">${WORD[f0.verdict]}</span>${why(f0)}<button type="button" class="b" data-send="${f0.id}">Send to the group chat</button><p class="small" role="status"></p></div></div><p id="quizBack" style="margin-bottom:12px"><a href="#facts">Back</a></p>`);
+  $('home').onclick = e => { const q = e.target.dataset.q, id = e.target.dataset.send; if (e.target.id === 'toPack') toPack(); if (q) { $('heard').value = q; $('ask').requestSubmit(); scrollTo(0, 0); } if (id) send(f0, e.target.nextElementSibling); };
 
   /* Group chat replies */
   async function send(f, note) {
@@ -71,24 +71,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const day = () => { const r = (globalThis.S?.daily?.res || []).filter(Boolean).length; $('dayH').textContent = `${r} out of 3`; end.textContent = 'Three different claims tomorrow.'; };
 
   /* Pages */
-  h1('facts', 'The fib files'); h1('check', 'Is it fibbing?');
-  document.querySelector('nav a[href="#facts"]').textContent = 'Fib files'; document.querySelector('nav a[href="#play"]').textContent = 'Home';
-  $('hit').closest('.sheet').hidden = true;
+  h1('facts', 'What we have checked'); h1('check', 'Check a pack or post'); h1('you', 'You');
+  for (const [k, t] of [['play', 'Home'], ['check', 'Scan'], ['facts', 'Claims']]) document.querySelector(`nav a[href="#${k}"]`).textContent = t;
+  const box = i => $(i).closest('.sheet'); box('hit').hidden = true; $('v-facts').append(document.querySelector('#v-facts .big').closest('.sheet')); $('mPack').after($('mPost'));
   $('v-facts').insertAdjacentHTML('beforeend', '<div class="sheet"><h3>Test yourself</h3><p style="margin:6px 0 12px">Guess three claims before you see the answers.</p><button class="b line" id="toQuiz">Start the quiz</button></div>');
   $('toQuiz').onclick = () => { document.body.classList.add('quiz'); location.hash = 'play'; };
   addEventListener('hashchange', () => { if (!/^#play$/.test(location.hash)) document.body.classList.remove('quiz'); });
   document.querySelector('nav a[href="#play"]').addEventListener('click', () => document.body.classList.remove('quiz'));
   const you = document.querySelector('nav a[href="#you"]'), st = document.querySelector('nav a[href="#stack"]'); st.hidden = true;
   $('inst').insertAdjacentHTML('beforebegin', '<div class="sheet"><h2>Your supplements</h2><p style="margin-top:6px">See if the vitamins and supplements you take add up to too much.</p><a class="b" href="#stack" style="display:grid;place-items:center;text-decoration:none;margin-top:12px">Check my supplements</a></div>');
-  $('v-stack').insertAdjacentHTML('afterbegin', '<p style="margin-bottom:12px"><a href="#you">Back to You</a></p>');
-  const mark = () => { if (location.hash === '#stack') you.setAttribute('aria-current', 'page'); }; addEventListener('hashchange', mark); mark();
+  $('v-stack').insertAdjacentHTML('afterbegin', '<p style="margin-bottom:12px"><a href="#you">Back to You</a></p>'); $('v-you').querySelector('h1').after(box('inst').previousElementSibling, box('lg')); box('cash').insertAdjacentHTML('afterbegin', '<h2>Money you kept</h2>');
+  const mark = () => { if (location.hash === '#stack') you.setAttribute('aria-current', 'page'); }; addEventListener('hashchange', mark); mark(); $('v-check').insertAdjacentHTML('beforeend', '<style>#shelf{display:flex;flex-direction:column}#lg li:nth-child(n+6){display:none}.log b{flex:none}.fc summary>:last-child{flex:0 0 74px;text-align:right}#byHand{margin-top:18px}#byHand summary{font-weight:700;padding:11px 0;cursor:pointer}</style>');
 
   /* Words that the other scripts write */
-  const SWAP = { False: 'Fib', 'From the fact shelf': 'From the fib files', 'Not on the fact shelf yet': 'Not in the fib files yet' };
-  const words = () => document.querySelectorAll('.vd,.stamp,.log b,h2').forEach(n => { if (!n.children.length && SWAP[n.textContent]) n.textContent = SWAP[n.textContent]; });
-  document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search the files'; });
+  const SWAP = { False: 'Fib', 'From the fact shelf': 'What we have checked', 'Not on the fact shelf yet': 'We have not checked this yet' };
+  const words = () => document.querySelectorAll('.vd,.stamp,.log b,h2').forEach(n => { if (!n.children.length && SWAP[n.textContent]) n.textContent = SWAP[n.textContent]; }); const order = () => document.querySelectorAll('#shelf details').forEach(d => { const f = FACTS.find(x => x.say === d.querySelector('summary span').textContent), i = f ? FIRST.indexOf(f.id) : -1; d.style.order = i < 0 ? 99 : i; });
+  document.querySelector('#pack > p').textContent = 'Scan it to see which health claims the numbers support.'; $('live').insertAdjacentHTML('afterend', '<details id="byHand"><summary>Type in the pack details instead</summary></details>'); while ($('byHand').nextElementSibling) $('byHand').append($('byHand').nextElementSibling); $('byHand').open = $('live').hidden; $('find').addEventListener('click', () => { $('byHand').open = true; }); document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search claims'; });
   document.querySelectorAll('#v-facts p').forEach(p => { if (p.textContent.startsWith('True:')) p.innerHTML = p.innerHTML.replace('False:', 'Fib:'); });
-  const tick = () => { words(); if (!$('dayEnd').hidden && $('dayH').dataset.t !== $('dayH').textContent) { day(); $('dayH').dataset.t = $('dayH').textContent; } };
+  const tick = () => { words(); order(); if (!$('dayEnd').hidden && $('dayH').dataset.t !== $('dayH').textContent) { day(); $('dayH').dataset.t = $('dayH').textContent; } };
   tick(); new MutationObserver(tick).observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 });
 })();
