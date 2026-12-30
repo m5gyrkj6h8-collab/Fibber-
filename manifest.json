@@ -1,10 +1,9 @@
 {
   "name": "Fibber", "short_name": "Fibber", "id": "./", "start_url": "./index.html", "scope": "./", "lang": "en-GB",
-  "description": "Spot food and supplement myths, check your supplement stack and track the money you keep.",
+  "description": "Check food and supplement claims, scan a pack and see the evidence.",
   "display": "standalone", "orientation": "portrait", "background_color": "#ffc6e0", "theme_color": "#ffc6e0", "categories": ["food", "health", "education"],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }
