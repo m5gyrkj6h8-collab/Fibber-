@@ -256,6 +256,155 @@ if (B) {
 if (typeof module !== 'undefined') module.exports = API;
 })();
 
+</script><script>/* src/fun.js */
+/* The lively bits: topic pictures and colours, the Home game, the mascot, fib of the week, share pictures and badges.
+   Serious claims never get the game, the mascot or a share picture. Loaded after sections.js in the head. */
+(function () {
+const I = 'fill="none" stroke="#3b0820" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"', W = 'fill="#fff" stroke="#3b0820" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"', K = 'fill="#3b0820"';
+/* One small drawing per topic, on a 48 by 48 grid. */
+const PIC = {
+  'Joints': `<path ${W} d="M8 6l11 11M42 8L29 19M24 24v0" stroke-width="9"/><path ${W} d="M9 5l12 13-4 4L5 9zM43 7L30 20l-3-4L39 4zM20 30h8v13h-8z"/><circle ${W} cx="24" cy="24" r="8"/><circle ${K} cx="24" cy="24" r="2.5"/>`,
+  'Muscles and bones': `<path ${W} d="M15 27L27 15c-3-5 3-10 7-6 1-4 9-2 7 4 5 0 5 8-1 8-1 3-4 3-6 1L22 34c3 5-3 10-7 6-1 4-9 2-7-4-5 0-5-8 1-8 1-3 4-3 6-1z"/>`,
+  'Sports': `<path ${I} d="M15 24h18"/><rect ${W} x="9" y="12" width="7" height="24" rx="3"/><rect ${W} x="32" y="12" width="7" height="24" rx="3"/><path ${I} d="M4 19v10M44 19v10"/>`,
+  'Immunity': `<path ${W} d="M24 5l16 6v12c0 10-7 17-16 20C15 40 8 33 8 23V11z"/><path ${I} d="M24 16v15M16.500 23.500h15"/>`,
+  'Heart': `<path ${W} d="M24 41C6 29 5 20 7 14c3-8 13-8 17 0 4-8 14-8 17 0 2 6 1 15-17 27z"/>`,
+  'Circulation': `<path ${W} d="M24 5c7 10 13 16 13 24a13 13 0 0 1-26 0C11 21 17 15 24 5z"/><path ${I} d="M18 30a6 6 0 0 0 6 6"/>`,
+  'Eyes': `<path ${W} d="M4 24c10-15 30-15 40 0-10 15-30 15-40 0z"/><circle ${K} cx="24" cy="24" r="6.500"/><circle fill="#fff" cx="26.500" cy="21.500" r="2"/>`,
+  'Gut health': `<path ${W} d="M18 5v9c0 5-9 6-9 16 0 9 7 13 15 13 10 0 16-7 16-16 0-8-5-12-11-10-3 1-4-1-4-4V5z"/><path ${I} d="M17 31c4-4 7 4 11 0"/>`,
+  'Weight management': `<circle ${W} cx="26" cy="24" r="12"/><circle ${I} cx="26" cy="24" r="5.500"/><path ${I} d="M6 8v8c0 4 5 4 5 0V8M8.500 19v22M43 8v33"/>`,
+  'Sleep': `<path ${W} d="M31 40A18 18 0 1 1 25 7a15 15 0 0 0 15 26 18 18 0 0 1-9 7z"/><path ${I} d="M33 9h8l-8 10h8"/>`,
+  'Low mood': `<path ${W} d="M14 36a9 9 0 0 1-1-18 12 12 0 0 1 23-1 9.500 9.500 0 0 1-1 19z"/>`,
+  'Depression': `<path ${W} d="M14 28a8 8 0 0 1-1-16 12 12 0 0 1 23-1 8.500 8.500 0 0 1-1 17z"/><path ${I} d="M16 35l-2 6M25 35l-2 6M34 35l-2 6"/>`,
+  'Anxiety': `<path ${I} d="M25 24c0-3 5-2 5 2 0 5-6 7-10 5-6-3-6-12 0-16 8-5 19 1 19 11 0 11-10 17-20 15"/>`,
+  'ADHD': `<circle ${W} cx="24" cy="24" r="18"/><circle ${I} cx="24" cy="24" r="9.500"/><circle ${K} cx="24" cy="24" r="3"/>`,
+  'Memory and focus': `<path ${W} d="M17 33c0-5-6-7-6-15a13 13 0 0 1 26 0c0 8-6 10-6 15z"/><path ${I} d="M18 38h12M21 43h6"/>`,
+  'Menopause': `<path ${W} d="M19 9a5 5 0 0 1 10 0v18a9 9 0 1 1-10 0z"/><circle fill="#e8290b" cx="24" cy="35" r="4.500"/><path stroke="#e8290b" stroke-width="4" stroke-linecap="round" d="M24 34V17"/><path ${I} d="M36 12h5M36 20h5"/>`,
+  'Women\'s health': `<path ${I} d="M24 28v16M24 40c-8 0-9-4-9-6 5-1 9 2 9 6zM24 40c6 0 8-3 8-5-4-1-8 1-8 5z"/><g ${W}><circle cx="24" cy="9" r="5.500"/><circle cx="32" cy="15" r="5.500"/><circle cx="29" cy="24" r="5.500"/><circle cx="19" cy="24" r="5.500"/><circle cx="16" cy="15" r="5.500"/></g><circle fill="#ffd23f" stroke="#3b0820" stroke-width="3" cx="24" cy="17.500" r="4.500"/>`,
+  'PCOS (now PMOS)': `<rect ${W} x="6" y="9" width="36" height="33" rx="5"/><path ${I} d="M6 19h36M15 5v8M33 5v8"/><g ${K}><circle cx="15" cy="27" r="2.500"/><circle cx="24" cy="27" r="2.500"/><circle cx="33" cy="35" r="2.500"/></g>`,
+  'Pregnancy': `<path ${W} d="M8 20h30a15 15 0 0 1-30 0z"/><path ${W} d="M23 20V7a14 14 0 0 1 15 13z"/><path ${I} d="M8 20L5 12"/><circle ${W} cx="16" cy="40" r="3.500"/><circle ${W} cx="31" cy="40" r="3.500"/>`,
+  'Men\'s health': `<circle ${W} cx="24" cy="24" r="19"/><circle ${K} cx="17" cy="19" r="2.500"/><circle ${K} cx="31" cy="19" r="2.500"/><path ${K} d="M24 28c3-4 9-3 11 2 1 2 3 2 4 1-1 6-11 8-15 2-4 6-14 4-15-2 1 1 3 1 4-1 2-5 8-6 11-2z"/>`,
+  'Skin and hair': `<path ${W} d="M7 12h34v9H7z"/><path ${I} d="M11 21v16M17.500 21v16M24 21v16M30.500 21v16M37 21v16"/>`,
+  'Teeth': `<path ${W} d="M24 11c5-6 17-4 16 7-1 8-4 9-5 17-1 9-6 9-7 1-1-6-7-6-8 0-1 8-6 8-7-1-1-8-4-9-5-17C7 7 19 5 24 11z"/>`,
+  'Vitamins and minerals': `<g transform="rotate(-45 24 24)"><rect ${W} x="4" y="15" width="40" height="18" rx="9"/><path fill="#e8290b" stroke="#3b0820" stroke-width="3.500" d="M24 15h11a9 9 0 0 1 0 18H24z"/></g>`,
+  'Staying safe': `<path ${W} d="M24 6l19 34H5z"/><path ${I} d="M24 19v9M24 34v.1" stroke-width="4.500"/>`,
+  'Fads': `<rect ${W} x="13" y="4" width="22" height="40" rx="5"/><path fill="#e8290b" d="M24 30c-9-6-7-13-3-13 2 0 3 2 3 3 0-1 1-3 3-3 4 0 6 7-3 13z"/><path ${I} d="M22 38h4"/>`,
+  'Food': `<path ${W} d="M24 16c-5-4-16-3-16 9 0 10 7 18 11 18 3 0 3-1 5-1s2 1 5 1c4 0 11-8 11-18 0-12-11-13-16-9z"/><path ${I} d="M24 15c0-5 2-8 6-10"/>`,
+  'Drinks': `<path ${W} d="M10 16h28l-4 27H14z"/><path ${I} d="M7 16h34M25 16l3-11h6"/>`,
+  'Alcohol': `<path ${W} d="M13 5h22c2 12-2 21-11 21S11 17 13 5z"/><path ${I} d="M24 26v16M15 43h18M13 14h22"/>`,
+  'In the kitchen': `<path ${W} d="M4 20h28v8a10 10 0 0 1-10 10h-8A10 10 0 0 1 4 28z"/><path ${I} d="M32 23h12M12 14c-2-3 2-4 0-8M22 14c-2-3 2-4 0-8"/>`,
+};
+const HUE = { 'Body': '#d8f24b', 'Mood and mind': '#cdbdff', 'Women': '#ffb27a', 'Men': '#8fe3c8', 'Everyday': '#8fd6ff', 'Food and drink': '#ffd23f' };
+const TOP = ['Vitamins and minerals', 'Gut health', 'Sleep', 'Menopause', 'Sports', 'Food'];
+const pic = (n, s = 40) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true">${PIC[n] || ''}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const tile = (s, i) => `<button type="button" class="tile" data-sec="${i}" style="background:${HUE[s.group]}">${pic(s.name)}<span>${esc(s.name)}</span></button>`;
+const browse = (S, groups) => `<h2>Browse by topic</h2><div class="tiles">${TOP.map(n => S.findIndex(s => s.name === n)).map(i => tile(S[i], i)).join('')}</div><details id="allT"><summary><span class="so">See all ${S.length} topics</span><span class="sc">Show fewer topics</span></summary>${groups.map(g => `<h3>${g}</h3><div class="tiles">${S.map((s, i) => s.group === g ? tile(s, i) : '').join('')}</div>`).join('')}</details>`;
+const head = s => `<div class="thead" style="background:${HUE[s.group]}">${pic(s.name, 46)}<h3>${esc(s.name)}</h3></div>`;
+
+/* Claims light enough to play with. */
+const PLAY_F = ['hyper', 'super', 'vitc', 'coco', 'dark', 'gturn', 'flchar', 'gknee', 'alkaline', 'coffee', 'gsweat', 'gmore', 'mnmum', 'gluten', 'butter', 'mnhat', 'gstretch', 'flrinse', 'honey', 'fruit', 'gspot', 'adren', 'gbulk', 'gpain', 'salt', 'juice', 'water', 'multi', 'detox', 'gshake', 'chick', 'sniff', 'mould', 'dent', 'float', 'approved', 'almilk'];
+const PLAY_T = ['frozen', 'wash', 'protein', 'feed', 'vitd', 'tea', 'soy', 'runny', 'spud', 'fibre', 'ninety', 'claims', 'best'];
+const WEEK = ['gsweat', 'detox', 'salt', 'mnhat', 'flchar', 'super', 'alkaline', 'hyper', 'gpain', 'adren', 'dark', 'gturn', 'coco', 'gbulk'];
+const GRAVE = /^(?:Alcohol|Pregnancy|PCOS|Menopause|Women|Low mood|Depression|Anxiety|ADHD|Staying safe|Weight)/, HARD = /cancer|pregnan|warfarin|medicine|heart attack|stroke|overdose|poison|dementia|diabet|kidney|smoker|children|testosterone|viagra|fertil|prostate|osteopor/i;
+const light = f => PLAY_F.includes(f.id) || PLAY_T.includes(f.id) || !(GRAVE.test(f.topic) || HARD.test(f.say + f.why));
+const BADGES = [
+  ['first', 'First bite', 'Play your first claim', s => s.n >= 1],
+  ['ten', 'Fib spotter', 'Play 10 different claims', s => s.n >= 10],
+  ['five', 'On a roll', 'Get 5 right in a row', s => s.best >= 5],
+  ['keep', 'Not buying it', 'Log something you chose not to buy', s => s.saved >= 1],
+  ['week', 'Regular', 'Play on 7 different days', s => s.days >= 7],
+  ['fifty', 'Hard to swallow', `Play all ${PLAY_F.length + PLAY_T.length} claims`, s => s.n >= PLAY_F.length + PLAY_T.length],
+];
+/* The mascot: a pill bottle whose nose grows when it hears a fib. mood: idle, fib or true. */
+const pal = (mood = 'idle', h = 120) => { const n = mood === 'fib' ? 52 : 12; return `<svg class="pal ${mood}" height="${h}" viewBox="0 0 170 150" aria-hidden="true"><ellipse cx="112" cy="143" rx="42" ry="6" fill="#3b0820" opacity=".25"/><path d="M80 136v8M140 136v8" stroke="#3b0820" stroke-width="7" stroke-linecap="round"/><rect x="68" y="36" width="88" height="102" rx="20" fill="#d8f24b" stroke="#3b0820" stroke-width="5"/><rect x="62" y="10" width="100" height="28" rx="8" fill="#e8290b" stroke="#3b0820" stroke-width="5"/><path d="M80 16v16M96 16v16M112 16v16M128 16v16M144 16v16" stroke="#3b0820" stroke-width="3" opacity=".45"/><rect x="70.500" y="56" width="83" height="58" fill="#fff"/><path d="M68 56h88M68 114h88" stroke="#3b0820" stroke-width="4"/>${mood === 'true' ? '<path d="M88 76q6-8 12 0M124 76q6-8 12 0" fill="none" stroke="#3b0820" stroke-width="5" stroke-linecap="round"/>' : `<circle cx="95" cy="73" r="8.500" fill="#fff" stroke="#3b0820" stroke-width="4"/><circle cx="131" cy="73" r="8.500" fill="#fff" stroke="#3b0820" stroke-width="4"/><circle cx="${mood === 'fib' ? 98 : 92}" cy="74" r="4" fill="#3b0820"/><circle cx="${mood === 'fib' ? 134 : 128}" cy="74" r="4" fill="#3b0820"/>`}<path d="${mood === 'fib' ? 'M100 104q12-6 24 0' : 'M100 99q12 10 24 0'}" fill="none" stroke="#3b0820" stroke-width="5" stroke-linecap="round"/><g class="nose"><rect x="${112 - n - 6}" y="80" width="${n + 12}" height="13" rx="6.500" fill="#ff9ccc" stroke="#3b0820" stroke-width="4"/></g></svg>`; };
+const API = { pic, HUE, TOP, browse, head, light, pal, PLAY_F, PLAY_T, WEEK, BADGES }; globalThis.FUN = API;
+if (typeof module !== 'undefined') module.exports = API;
+if (typeof document === 'undefined') return;
+
+/* Runs after search.js, lists.js and the rest have built their parts. */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => setTimeout(() => {
+  const $ = i => document.getElementById(i), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' }, D = globalThis.S, F = id => FACTS.find(f => f.id === id);
+  if (!$('home') || !$('browse')) return;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.tile{min-height:98px;border:2.5px solid var(--ink);border-radius:20px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14.5px;line-height:1.15;cursor:pointer}.tile *{pointer-events:none}.tile:active{transform:scale(.95)}@media(max-width:350px){.tiles{grid-template-columns:1fr 1fr}}
+#allT>summary{list-style:none;cursor:pointer;min-height:50px;margin-top:10px;display:grid;place-items:center;border:2.5px solid var(--ink);border-radius:18px;font-weight:700}#allT>summary::-webkit-details-marker{display:none}#allT .sc,#allT[open] .so{display:none}#allT[open] .sc{display:inline}
+.thead{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px 14px;margin:4px 0 10px;border:2.5px solid var(--ink)}.thead h3{font-size:23px}.sect>summary .sn{display:flex;align-items:center;gap:12px}.sect>summary .si{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center}
+#game{background:var(--lime);border:3px solid var(--ink);border-radius:26px;padding:16px;margin:0 0 16px;position:relative;overflow:hidden}#game .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}#game .gh b{font:400 22px/1 "Lilita One","Arial Black",sans-serif}#gs{position:relative;height:178px;margin:12px -16px 12px;background:var(--red);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}#gs .pk{height:172px;width:auto;margin-left:-104px}#gs .pal{position:absolute;right:4px;bottom:4px}#gq{font-size:25px;min-height:2.08em}#gb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#gb .b{min-height:62px;font:400 24px/1 "Lilita One","Arial Black",sans-serif}#ga p{margin-top:8px}#ga .pair{margin-top:12px}
+.slam{position:absolute;left:50%;top:50%;padding:12px 22px;border-radius:14px;font:400 52px/1 "Lilita One","Arial Black",sans-serif;background:#fff;color:var(--red);border:6px solid var(--red);box-shadow:0 0 0 4px #fff;transform:translate(-68%,-50%) rotate(-12deg);animation:slam .32s cubic-bezier(.2,.9,.3,1.2) both}.slam.true{color:#17733b;border-color:#17733b}@keyframes slam{from{transform:translate(-68%,-50%) scale(3.2) rotate(12deg);opacity:0}}.shake{animation:shake .4s .2s}@keyframes shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}.pal.fib .nose{transform-origin:112px 86px;animation:grow .5s .25s cubic-bezier(.2,1.4,.4,1) both}@keyframes grow{from{transform:scaleX(.35)}}.pal.true{animation:hop .5s .2s}@keyframes hop{40%{transform:translateY(-14px)}}
+#week{background:var(--ink);color:#fff;border-radius:26px;padding:16px 18px;margin:0 0 24px}#week .wt{display:grid;grid-template-columns:1fr 104px;gap:8px;align-items:center}#week .pk{width:104px;height:auto}#week .tag{display:inline-block;background:var(--lime);color:var(--ink);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14.5px;margin-bottom:10px}#week h3{font-size:23px;text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:4px}#week p{margin-top:10px}#week .yn{color:var(--ink)}#week .b{background:#fff;color:var(--ink);margin-top:14px}
+#bdg ul{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}#bdg li{border-radius:18px;padding:14px 12px;border:2.5px dashed #b98ca2}#bdg li.on{background:var(--lime);border:2.5px solid var(--ink)}#bdg b{display:block;font:400 19px/1.1 "Lilita One","Arial Black",sans-serif}#bdg li span{font-size:14.5px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 36px);background:var(--ink);color:#fff;border-radius:18px;padding:12px 18px;font-weight:700;z-index:5}#daily,#home>h2.cd{display:none}</style>`);
+
+  /* Pack drawings. Each needs its own clip name or they borrow each other's shape. */
+  let n = 0; const pack = f => { const k = 'pk' + ++n; return art({ name: f.art[1], shape: f.art[0], c: f.art.slice(2) }).replace('<svg ', '<svg class="pk" ').replace('id="k"', `id="${k}"`).replace('url(#k)', `url(#${k})`).replace('<g fill="', '<g stroke="#fff" stroke-width="9" stroke-linejoin="round" fill="'); };
+  const src = f => `<p class="small">Source: <a href="${f.url}">${esc(f.src)}</a></p>`;
+
+  /* Progress and badges, kept on this device with everything else */
+  const G = () => (D.game ||= { ids: [], right: 0, tries: 0, run: 0, best: 0, got: [], days: [] });
+  const stats = () => ({ n: G().ids.length, best: G().best, days: G().days.length, saved: (D.saved || []).length });
+  const badges = () => { const s = stats(), g = G(); $('bdL').innerHTML = BADGES.map(([k, t, how, ok]) => `<li class="${g.got.includes(k) ? 'on' : ''}"><b>${t}</b><span>${g.got.includes(k) ? 'You got it' : how}</span></li>`).join(''); $('bdN').textContent = `${s.n} ${s.n === 1 ? 'claim' : 'claims'} played, ${g.right} right out of ${g.tries}.`; };
+  let tt; const toast = t => { $('toast')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="toast" role="status">${t}</div>`); clearTimeout(tt); tt = setTimeout(() => $('toast')?.remove(), 3500); };
+  const check = () => { const s = stats(), g = G(), won = BADGES.filter(([k, , , ok]) => !g.got.includes(k) && ok(s)); if (won.length) { g.got.push(...won.map(b => b[0])); saveS(); toast(`New badge: ${won.map(b => b[1]).join(', ')}`); } badges(); };
+  const cash = $('cash').closest('.sheet'); cash.insertAdjacentHTML('beforebegin', '<div class="sheet" id="bdg"><h2>Your badges</h2><p id="bdN" style="margin-top:6px"></p><ul id="bdL"></ul></div>');
+  $('sAdd').addEventListener('click', () => setTimeout(check));
+
+  /* The game */
+  $('home').insertAdjacentHTML('afterbegin', '<section id="game" aria-labelledby="gT"><div class="gh"><b id="gT">Fib or true?</b><span id="gN"></span></div><div id="gs"></div><h2 id="gq"></h2><div id="gb"><button type="button" class="b red" data-g="false">Fib</button><button type="button" class="b" data-g="true">True</button></div><div id="ga" aria-live="polite"></div></section>');
+  const day = Math.max(0, Math.floor((new Date().setHours(12) - new Date(2026, 11, 28, 12)) / 864e5 + .1));
+  const mix = (l, r) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { r = (r * 1103515245 + 12345) % 2147483648; const j = Math.floor(r / 2147483648 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /* About one in three is true, in no fixed pattern. New order each day, claims not played yet first. */
+  function order() { const seen = G().ids, fresh = l => [...l.filter(i => !seen.includes(i)), ...l.filter(i => seen.includes(i))]; const f = fresh(mix(PLAY_F, day * 97 + 5)), t = fresh(mix(PLAY_T, day * 53 + 9)), out = []; while (f.length || t.length) out.push(...mix([f.shift(), f.shift(), t.shift()].filter(Boolean), day * 31 + out.length + 3)); return out.map(F).filter(Boolean); }
+  let q = order(), at = 0, now;
+  const count = () => { $('gN').textContent = G().tries ? `${G().right} out of ${G().tries}` : ''; };
+  function deal() { now = q[at]; $('gs').className = ''; $('gs').innerHTML = pack(now) + pal('idle', 118); $('gq').textContent = `\u201c${now.say}\u201d`; $('gb').hidden = false; $('ga').innerHTML = ''; count(); }
+  $('gb').onclick = e => {
+    const v = e.target.dataset.g; if (!v || $('gb').hidden) return; const ok = v === now.verdict, g = G(), d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    g.tries++; if (ok) { g.right++; g.run++; g.best = Math.max(g.best, g.run); } else g.run = 0; if (!g.ids.includes(now.id)) g.ids.push(now.id); if (!g.days.includes(k)) g.days.push(k); saveS();
+    $('gs').querySelector('.pal').outerHTML = pal(now.verdict === 'true' ? 'true' : 'fib', 118); $('gs').insertAdjacentHTML('beforeend', `<div class="slam ${now.verdict}">${WORD[now.verdict]}</div>`); $('gs').className = 'shake'; try { navigator.vibrate?.(60); } catch {}
+    $('gb').hidden = true; count();
+    $('ga').innerHTML = `<h3 tabindex="-1">${ok ? 'You called it.' : now.verdict === 'true' ? 'This one is real.' : 'It got you.'}</h3><p>${esc(now.why)}</p><p><strong>Worth knowing:</strong> ${esc(now.catch)}</p>${src(now)}<div class="pair"><button type="button" class="b red" id="gNext">Next one</button><button type="button" class="b line" data-pic="${now.id}">Share it</button></div><p class="small" role="status"></p>`;
+    $('ga').querySelector('h3').focus({ preventScroll: true }); check();
+  };
+  $('ga').addEventListener('click', e => { if (e.target.id !== 'gNext') return; at++; if (at >= q.length) { q = order(); at = 0; } deal(); $('game').scrollIntoView({ block: 'nearest' }); });
+  deal(); badges();
+
+  /* Fib of the week: changes every Monday */
+  const w = F(WEEK[Math.floor(day / 7) % WEEK.length]);
+  $('stat').insertAdjacentHTML('afterend', `<section id="week" aria-label="Fib of the week"><span class="tag">Fib of the week</span><div class="wt"><h3>\u201c${esc(w.say)}\u201d</h3>${pack(w)}</div><p>${esc(w.why)}</p><p class="small">Source: <a href="${w.url}">${esc(w.src)}</a></p><button type="button" class="b" data-pic="${w.id}">Share it</button><p class="small" role="status"></p></section>`);
+  $('stat').style.margin = '0 0 16px'; $('daily').previousElementSibling.classList.add('cd');
+
+  /* Share pictures, 1080 by 1920, sized for stories */
+  const load = (svg, wd, ht) => { const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${wd}" `).replace(/ height="\d+"/, '').replace('viewBox', `height="${ht}" viewBox`)); return im.decode().then(() => im); };
+  async function picture(f) {
+    const fib = f.verdict === 'false', c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'), big = s => `400 ${s}px "Lilita One","Arial Black",sans-serif`, txt = (s, k = 600) => `${k} ${s}px Outfit,"Trebuchet MS",sans-serif`;
+    try { await Promise.all([document.fonts.load('400 80px "Lilita One"'), document.fonts.load('600 40px Outfit')]); } catch {}
+    const lines = (t, max) => { const out = []; let l = ''; for (const wd of t.split(' ')) { if (l && x.measureText(l + ' ' + wd).width > max) { out.push(l); l = wd; } else l = l ? l + ' ' + wd : wd; } return [...out, l]; };
+    x.fillStyle = '#ffc6e0'; x.fillRect(0, 0, 1080, 1920); x.fillStyle = fib ? '#e8290b' : '#d8f24b'; x.beginPath(); x.ellipse(540, 1040, 700, 400, 0, 0, 7); x.fill();
+    x.textAlign = 'center'; x.fillStyle = '#3b0820'; let s = 104, l; do { s -= 6; x.font = big(s); l = lines(`\u201c${f.say}\u201d`, 940); } while (l.length > 4 && s > 60);
+    let y = 250; for (const t of l) { x.fillText(t, 540, y); if (fib) { const wd = x.measureText(t).width; x.strokeStyle = '#e8290b'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(540 - wd / 2 - 10, y - s * .27); x.lineTo(540 + wd / 2 + 10, y - s * .37); x.stroke(); } y += s * 1.08; }
+    x.drawImage(await load(pack(f), 620, 641), 60, 740, 620, 641); x.drawImage(await load(pal(fib ? 'fib' : f.verdict === 'true' ? 'true' : 'idle', 380), 430, 380), 620, 960, 430, 380);
+    x.save(); x.translate(370, 1090); x.rotate(-.2); x.font = big(f.verdict === 'unproven' ? 110 : 170); const word = WORD[f.verdict], bw = x.measureText(word).width + 90, ink = fib ? '#e8290b' : f.verdict === 'true' ? '#17733b' : '#3b0820'; x.fillStyle = '#fff'; x.fillRect(-bw / 2 - 10, -140, bw + 20, 230); x.strokeStyle = ink; x.lineWidth = 16; x.strokeRect(-bw / 2, -130, bw, 210); x.fillStyle = ink; x.fillText(word, 0, f.verdict === 'unproven' ? 15 : 35); x.restore();
+    x.fillStyle = '#3b0820'; x.font = txt(43); y = 1500; for (const t of lines(f.why, 930)) { x.fillText(t, 540, y); y += 55; }
+    x.font = txt(31, 500); x.fillText(`Source: ${f.src}`, 540, Math.max(y + 15, 1740), 960); x.font = big(66); x.fillStyle = '#e8290b'; x.fillText('Fibber', 540, 1835); x.fillStyle = '#3b0820'; x.font = txt(34, 700); x.fillText('Wellness, well checked.', 540, 1882);
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+  API.picture = picture;
+  document.addEventListener('click', async e => {
+    const f = F(e.target.dataset?.pic || ''); if (!f) return; const b = e.target, note = (b.closest('.pair') || b).nextElementSibling, say = t => { if (note) note.textContent = t; }; b.disabled = true; say('Making your picture.');
+    try {
+      const blob = await picture(f), file = new File([blob], 'fibber.png', { type: 'image/png' });
+      if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) say('Saving is not available here. Take a screenshot instead.'); else { await d.save({ filename: 'fibber.png', data: blob }); say('Picture saved.'); } }
+      else if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); say(''); }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fibber.png'; a.click(); say('Picture saved.'); }
+    } catch (x) { say(x?.name === 'AbortError' ? '' : 'That did not work. Take a screenshot instead.'); }
+    b.disabled = false;
+  });
+
+  /* Pictures and colours on the Claims page */
+  document.querySelectorAll('.sect').forEach(d => { const s = SECTIONS.SECTIONS[d.dataset.i], a = d.querySelector('summary span'); if (!s || !a) return; a.className = 'sn'; a.innerHTML = `<span class="si" style="background:${HUE[s.group]}">${pic(s.name, 30)}</span>${esc(s.name)}`; });
+})));
+})();
+
 </script><script>/* src/myths.js */
 /* Menopause and women's health myths for the "What did you hear?" box.
    Loaded after women.js and before fibs.js. Checked 31 December 2026. */
@@ -484,7 +633,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   for (const [id, k] of [['hyper', 'sugar.{0,30}adhd|adhd.{0,30}sugar'], ['creak', 'creatine.{0,30}kidneys?|kidneys?.{0,30}creatine']]) { const f = FACTS.find(x => x.id === id); if (f) f.key = `${k}|${f.key}`; }
   for (const f of FACTS) { const s = S.find(x => x.ids.includes(f.id)); if (s) f.topic = s.name; }
   const get = s => s.ids.map(id => FACTS.find(f => f.id === id)).filter(Boolean);
-  document.head.insertAdjacentHTML('beforeend', '<style>#browse h3{margin:20px 0 0}#browse .chips{margin-top:10px}.help{background:var(--soft);border-radius:18px;padding:16px;margin:12px 0}.help a{font-weight:700}.sect{background:#fff;border-radius:22px;margin-top:10px;padding:0 18px}.sect>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 20px/1.1 "Lilita One","Arial Black",sans-serif}.sect>summary::-webkit-details-marker{display:none}.sect>summary span:last-child{font:700 15px Outfit,sans-serif}.sect .fc{padding:0;margin:0;border-radius:0;border-top:2px solid var(--pink)}.sect .fc summary{align-items:center}#secs h2{margin-top:26px}#shopSec{width:100%;min-height:50px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:0 12px;font-size:16.5px;margin-top:10px}#ans .myth .vd,.sect .fc .vd{display:inline;flex:0 0 80px;text-align:right}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>#browse h3{margin:20px 0 0}#browse .chips{margin-top:10px}.help{background:var(--soft);border-radius:18px;padding:16px;margin:12px 0}.help a{font-weight:700}.sect{background:#fff;border-radius:22px;margin-top:10px;padding:0 18px}.sect>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 20px/1.1 "Lilita One","Arial Black",sans-serif}.sect>summary::-webkit-details-marker{display:none}.sect>summary>span:last-child{font:700 15px Outfit,sans-serif}.sect .fc{padding:0;margin:0;border-radius:0;border-top:2px solid var(--pink)}.sect .fc summary{align-items:center}#secs h2{margin-top:26px}#shopSec{width:100%;min-height:50px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:0 12px;font-size:16.5px;margin-top:10px}#ans .myth .vd,.sect .fc .vd{display:inline;flex:0 0 80px;text-align:right}</style>');
   const HELP = '<div class="help"><h3>If you are struggling</h3><p style="margin-top:6px">Your GP can help. You can also call <a href="tel:116123">Samaritans on 116 123</a>, free, day or night. For urgent mental health help, call <a href="tel:111">111</a> and choose the mental health option. If your life is in danger, call <a href="tel:999">999</a> or go to A&amp;E.</p></div>';
   const NOW = '<div class="help"><p>If your life is in danger, call <a href="tel:999">999</a> or go to A&amp;E now.</p><p style="margin-top:10px">To talk to someone, call <a href="tel:116123">Samaritans on 116 123</a>. It is free, day or night.</p><p style="margin-top:10px">For urgent mental health help, call <a href="tel:111">111</a> and choose the mental health option.</p><p style="margin-top:10px">If you can, tell someone near you how you feel.</p></div>';
   const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`;
@@ -492,10 +641,10 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* Home: topics in groups, instead of a long mixed list */
   const old = [$('home').querySelector('h2'), $('home').querySelector('.chips'), $('ideas')]; old.forEach(x => { x.hidden = true; });
-  $('home').insertAdjacentHTML('afterbegin', `<div id="browse"><h2>Browse by topic</h2>${GROUPS.map(g => `<h3>${g}</h3><div class="chips">${S.filter(s => s.group === g).map(s => `<button type="button" data-sec="${S.indexOf(s)}">${esc(s.name)}</button>`).join('')}</div>`).join('')}</div>`);
+  $('home').insertAdjacentHTML('afterbegin', `<div id="browse">${FUN.browse(S, GROUPS)}</div>`);
   function open(s) {
     document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-expanded', false));
-    $('ans').innerHTML = `<h3 style="margin-bottom:4px">${esc(s.name)}</h3><p class="small" style="margin-bottom:10px">${get(s).length} claims. Tap one for the answer.</p>${inside(s)}<button type="button" class="b line" id="secX" style="margin-top:14px">Back to topics</button>`;
+    $('ans').innerHTML = `${FUN.head(s)}<p class="small" style="margin-bottom:10px">${get(s).length} claims. Tap one for the answer.</p>${inside(s)}<button type="button" class="b line" id="secX" style="margin-top:14px">Back to topics</button>`;
     $('ans').scrollIntoView({ block: 'nearest' }); scrollTo(0, 0);
   }
   $('browse').insertAdjacentHTML('beforebegin', '<details id="stat"><summary><b>78.5%</b><span>of 1,000 nutrition posts by big influencers were rated misinformation. <u>See the study</u></span></summary><div><p>Researchers checked posts from 100 large Instagram and TikTok accounts, from March 2024 to March 2025.</p><p>Only 24 of the 100 had a nutrition qualification that could be checked.</p><p><strong>Worth knowing:</strong> It is one study. Most of the accounts were in the US, and 13 were in the UK. Smaller accounts were not included.</p><p>Source: <a href="https://formative.jmir.org/2026/1/e95982">JMIR Formative Research, 2026</a></p></div></details>');
@@ -714,7 +863,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const E = engine(FACTS), SEC = SECTIONS.SECTIONS; API.rank = E.rank; API.right = E.right;
   const src = x => `<p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p>`;
   const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p>${src(x)}</div></details>`;
-  const lead = f => `<div class="cl ${f.verdict}" style="border-top:2px solid var(--pink);padding-top:14px"><h3>\u201c${esc(f.say)}\u201d</h3><span class="vtag">${WORD[f.verdict]}</span><p>${esc(f.why)}</p><p style="margin-top:8px"><strong>Worth knowing:</strong> ${esc(f.catch)}</p><p class="small" style="margin:8px 0 12px">Source: <a href="${f.url}">${esc(f.src)}</a></p><button type="button" class="b" data-send="${f.id}">Send to the group chat</button><p class="small" role="status"></p></div>`;
+  const lead = f => `<div class="cl ${f.verdict}" style="border-top:2px solid var(--pink);padding-top:14px"><h3>\u201c${esc(f.say)}\u201d</h3><span class="vtag">${WORD[f.verdict]}</span><p>${esc(f.why)}</p><p style="margin-top:8px"><strong>Worth knowing:</strong> ${esc(f.catch)}</p><p class="small" style="margin:8px 0 12px">Source: <a href="${f.url}">${esc(f.src)}</a></p><button type="button" class="b" data-send="${f.id}">Send to the group chat</button><p class="small" role="status"></p>${FUN.light(f) ? `<button type="button" class="b line" data-pic="${f.id}">Share as a picture</button><p class="small" role="status"></p>` : ''}</div>`;
   const inKey = (f, t) => { const m = t.match(new RegExp(f.key, 'gi')); return m ? m.join('').length : 0; };
   /* Exact pattern matches first, then the closest by meaning. */
   function look(text) {
