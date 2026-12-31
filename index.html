@@ -821,7 +821,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const card = `<div id="fibs"><form id="fibF" role="search" autocomplete="off"><label for="fibQ" style="grid-column:1/-1">${live ? 'Or search by name' : 'Search supplements by name'}</label><input id="fibQ" type="search" enterkeyhint="search" placeholder="${live ? 'Heinz beans, oat milk' : 'Magnesium, collagen'}"><button class="b red">Search</button></form>${live ? '' : '<p class="small" style="margin-top:8px">Food search works in the Home Screen app.</p>'}<div id="fibP" aria-live="polite"></div></div>`;
   const shelf = `<div id="fibL"><h3>Browse nutrition fibs</h3><div id="fibT">${LISTS.map((l, i) => `<button type="button" data-fl="${i}" aria-expanded="false">${esc(l.name)}</button>`).join('')}</div><div id="fibA" aria-live="polite"></div></div>`;
   $('byHand').insertAdjacentHTML('beforebegin', shelf);
-  if (live) { $('code').closest('.f').insertAdjacentHTML('beforebegin', card); $('fibs').after($('fm'), $('prod')); $('code').closest('.f').style.marginTop = '20px'; } else $('fibL').insertAdjacentHTML('beforebegin', card);
+  if (live) { $('code').closest('.f').insertAdjacentHTML('beforebegin', card); $('fibs').after($('fm'), $('prod')); $('code').closest('.f').hidden = true; $('find').hidden = true; /* Still used by the scanner, just not shown. */ } else $('fibL').insertAdjacentHTML('beforebegin', card);
   const rule = p => `<details class="fc myth rule${p.no ? ' no' : ''}"><summary><span>\u201c${esc(p.say)}\u201d</span><span class="vd">${p.no ? 'Not allowed' : 'The rule'}</span></summary><div><p>${esc(p.rule)}</p><p><strong>Look out for:</strong> ${esc(p.spot)}</p><p class="small">Source: <a href="${p.src[1]}">${esc(p.src[0])}</a></p></div></details>`;
   const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`;
   const get = ids => ids.map(id => FACTS.find(f => f.id === id)).filter(Boolean), off = () => document.querySelectorAll('#fibT button').forEach(b => b.setAttribute('aria-expanded', false));
@@ -1858,11 +1858,11 @@ async function start() {
         const s = EAN.decode(x.getImageData(0, 0, cw, ch).data, cw, ch);
         if (s && (seen[s] = (seen[s] || 0) + 1) > 1) { stop(); navigator.vibrate?.(60); $('code').value = s; return $('find').click(); }
       }
-      if (Date.now() - t0 > 45000) { stop(); return say('No barcode found. Hold it flat, in good light, or type the number.'); }
+      if (Date.now() - t0 > 45000) { stop(); return say('No barcode found. Hold it flat, in good light, or search by name.'); }
       timer = setTimeout(tick, 120);
     };
     tick();
-  } catch (e) { stop(); say(e?.name === 'NotAllowedError' ? 'Camera access is off. Allow it in your browser settings, or type the number.' : 'The camera could not start. Type the number instead.'); }
+  } catch (e) { stop(); say(e?.name === 'NotAllowedError' ? 'Camera access is off. Allow it in your browser settings, or search by name.' : 'The camera could not start. Search by name instead.'); }
   busy = false;
 }
 $('scanB').onclick = start; $('camX').onclick = stop;
@@ -2154,7 +2154,7 @@ const label = p => p.brand === 'Holland & Barrett' ? p.name : `${p.brand} ${p.na
 const btns = l => l.map(p => `<button type="button" data-shop="${p.id}">${esc(label(p))}</button>`).join('');
 document.querySelector('#pop').previousElementSibling.insertAdjacentHTML('beforebegin', `
 <div id="shop"><div class="snap" style="min-height:120px"><span><input class="vh" type="file" id="bcPhoto" accept="image/*" capture="environment" aria-label="Photograph a barcode">Scan a barcode<br><span style="font:600 16px/1.4 Outfit,sans-serif">Take a close photo of the bars</span></span></div>
-<div class="f"><label for="bcNum">Or type the barcode number</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="bcNum" inputmode="numeric" autocomplete="off"><button type="button" class="b" id="bcGo" style="width:auto">Find</button></div></div>
+<div class="f" hidden><label for="bcNum">Or type the barcode number</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="bcNum" inputmode="numeric" autocomplete="off"><button type="button" class="b" id="bcGo" style="width:auto">Find</button></div></div>
 <p id="bcMsg" role="status" style="margin-top:8px;font-weight:700"></p>
 <h3 style="margin-top:18px">Find your product</h3><input id="shopQ" type="search" autocomplete="off" aria-label="Search products" placeholder="Search ${PRODUCTS.length} products" style="margin-top:10px"><div class="chips" id="shopL"></div><button type="button" class="lk" id="shopAll" style="margin-top:6px"></button>
 <p class="small" style="margin-top:6px">Nearly all are sold at Holland &amp; Barrett. Fibber is not connected to any brand or shop. Recipes change, so check every number against your pack.</p></div>`);
@@ -2195,7 +2195,7 @@ async function readPhoto(file) {
 }
 $('bcPhoto').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('bcMsg').textContent = 'Reading the barcode.';
-  const s = await readPhoto(f).catch(() => null); if (s) code(s); else $('bcMsg').textContent = 'We could not read that. Hold the pack flat, fill the photo with the bars, or type the number.';
+  const s = await readPhoto(f).catch(() => null); if (s) code(s); else $('bcMsg').textContent = 'We could not read that. Hold the pack flat, fill the photo with the bars, or search for it below.';
 };
 /* A supplement scanned on the food pack screen goes to the supplement check instead. */
 const find = $('find').onclick;
@@ -2217,7 +2217,6 @@ const fold = (id, t, nodes, before) => { const d = document.createElement('detai
 v.querySelector('h1').textContent = 'Are you taking too much?';
 v.querySelector('h1').nextElementSibling.textContent = 'Scan or tap what you take. We do the adding up.';
 const shop = $('shop'), num = $('bcNum').closest('.f'), findH = $('findS').previousElementSibling, cupBox = $('cup').closest('.sheet'), meBox = $('me').closest('.sheet'), res = $('sH').parentElement, draft = $('draft');
-fold('foldNum', 'Type the barcode number', [num], num);
 $('findS').hidden = findH.hidden = $('pop').hidden = true;
 fold('foldMore', 'Cannot find it?', [$('snap'), $('snapMsg'), $('typeIn')], draft); $('typeIn').textContent = 'Type in a label'; $('foldMore').before($('popM'));
 draft.insertAdjacentHTML('afterend', '<div id="quick" aria-live="polite"></div>');
