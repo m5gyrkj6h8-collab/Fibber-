@@ -746,7 +746,8 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 })();
 
 </script><script>/* src/lists.js */
-/* Scan page: search or browse nutrition fibs without a barcode.
+/* Scan page: find a product by name and see its nutrition, or browse nutrition fibs. No barcode needed.
+   Foods come from Open Food Facts (hosted copy only). Supplements come from shop.js.
    Loaded after search.js. Pack rules checked 31 December 2026 against Business Companion, September 2026. */
 (function () {
 const BC = ['Business Companion, trading standards guidance', 'https://www.businesscompanion.info/sites/default/files/Nutrition-and-health-claims-Permitted-nutrition-claims-Sep-2026.pdf'];
@@ -784,44 +785,89 @@ const LISTS = [
   ['Fruit and veg', 'fruit juice pest frozen spud wash'],
   ['Food scares', 'dairy gm plastic sweet toast pest may bacon'],
 ].map(([name, ids]) => ({ name, ids: ids ? ids.split(' ') : null }));
-/* Mood and women's health have their own places on Home. */
-const SKIP = /^(?:Low mood|Depression|Anxiety|ADHD|Menopause|Women's health|Pregnancy)$/;
-const GEN = /^(?:sugars?|fats?|carbs?|fibre|fiber|protein|vitamins?|minerals?|drinks?|salt|natural|detox|fruit|veg|vegetables)$/i;
 /* Pack words that fit what was typed. */
 const pack = t => { const q = String(t).toLowerCase().replace(/[^a-z0-9% ]+/g, ' ').trim(); if (q.length < 3) return [];
   const l = PACK.filter(p => new RegExp(`(?:^| )(?:${p.key})(?![a-z])`).test(q)), at = p => { const w = p.say.toLowerCase().replace(/[^a-z0-9% ]+/g, ' '); return q.includes(w) ? 0 : w.split(' ').filter(x => q.includes(x)).length ? 1 : 2; };
   const best = l.filter(p => !at(p)); return best.length ? best.map(p => ({ ...p, hit: true })) : l.sort((a, b) => at(a) - at(b)); };
-const API = { PACK, LISTS, pack }; globalThis.LISTS = API;
+/* UK front of pack colours: [low up to, high above] per 100 g, then per 100 ml of a drink. */
+const LIGHT = { fat: [[3, 17.5], [1.5, 8.75]], saturates: [[1.5, 5], [.75, 2.5]], sugars: [[5, 22.5], [2.5, 11.25]], salt: [[.3, 1.5], [.3, .75]] };
+const level = (k, v, drink) => { const l = LIGHT[k]?.[drink ? 1 : 0]; return !l ? '' : v <= l[0] ? 'Low' : v > l[1] ? 'High' : 'Medium'; };
+const NUTS = [['kcal', 'Calories', 'energy-kcal', ' kcal'], ['fat', 'Fat', 'fat', ' g'], ['saturates', 'Saturates', 'saturated-fat', ' g'], ['sugars', 'Sugars', 'sugars', ' g'], ['fibre', 'Fibre', 'fiber', ' g'], ['protein', 'Protein', 'proteins', ' g'], ['salt', 'Salt', 'salt', ' g']];
+/* Turns one Open Food Facts row into something we can show, or nothing if it is no use. */
+const food = h => {
+  const n = {}, m = h.nutriments || {}; for (const [k, , src] of NUTS) { const v = parseFloat(m[src + '_100g']); if (v >= 0 && v <= (k === 'kcal' ? 950 : 100)) n[k] = v; }
+  const brand = String([].concat(h.brands || '')[0]).split(',')[0].replace(/^[a-z]{2}:/, '').replace(/-/g, ' ').trim(), title = String(h.product_name || '').replace(/\s+/g, ' ').trim(), code = String(h.code || '').replace(/\D/g, '');
+  if (!title || Object.keys(n).length < 3) return null; const cap = x => x.replace(/(^|\s)[a-z]/g, c => c.toUpperCase());
+  return { code, n, name: brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${cap(brand)} ${title}` : title, size: String(h.quantity || '').slice(0, 24), drink: /\d\s*(?:ml|cl|l|litres?)\b/i.test(h.quantity || ''), uk: /^0?50/.test(code) };
+};
+/* UK barcodes first, then the database's own order. The same product listed twice shows once. */
+const foods = (hits, q = '') => { const ws = q.toLowerCase().split(' ').filter(w => w.length > 2), seen = new Set(), l = hits.map(food).filter(Boolean), miss = f => ws.filter(w => !f.name.toLowerCase().includes(w.replace(/s$/, ''))).length;
+  return l.map((f, i) => ({ f, s: i + (f.uk ? 0 : 15) + miss(f) * 12 })).sort((a, b) => a.s - b.s).map(x => x.f).filter(f => { const k = f.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(f.n.kcal ?? -1); return seen.has(k) ? false : seen.add(k); }).slice(0, 10); };
+const API = { PACK, LISTS, pack, food, foods, level }; globalThis.LISTS = API;
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof document === 'undefined') return;
 
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
   if (!$('byHand') || !$('ask')) return;
-  document.head.insertAdjacentHTML('beforeend', '<style>#fibs{background:#fff;border-radius:26px;padding:16px;margin-top:20px}#fibs label{display:block;font:400 23px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:8px}#fibs form{display:grid;grid-template-columns:1fr auto;gap:8px}#fibs form .b{width:auto;min-height:50px}#fibT{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#fibT button{min-height:44px;padding:8px 14px;border-radius:99px;border:2.5px solid var(--ink);background:var(--lime);font-weight:700;cursor:pointer}#fibT button[aria-expanded=true]{background:var(--ink);color:#fff}#fibA:not(:empty){margin-top:16px}#fibA .fc{padding:0;border-radius:0;margin:0;border-top:2px solid var(--pink)}#fibA .fc summary{align-items:center;padding:14px 0;text-align:left}#fibA .vd{flex:0 0 auto;white-space:nowrap;text-align:right}#fibA .rule .vd{color:var(--ink)}#fibA .rule.no .vd{color:var(--red)}</style>');
-  $('byHand').insertAdjacentHTML('beforebegin', `<div id="fibs"><form id="fibF" role="search" autocomplete="off"><label for="fibQ" style="grid-column:1/-1">No barcode? Search fibs</label><input id="fibQ" type="search" enterkeyhint="search" placeholder="Low fat or sugar"><button class="b red">Search</button></form><div id="fibT">${LISTS.map((l, i) => `<button type="button" data-fl="${i}" aria-expanded="false">${esc(l.name)}</button>`).join('')}</div><div id="fibA" aria-live="polite"></div></div>`);
+  document.head.insertAdjacentHTML('beforeend', '<style>#fibs,#fibL{background:#fff;border-radius:26px;padding:16px;margin-top:16px}#fibP:not(:empty){margin-top:12px}#fibP .hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--pink);padding:13px 0;font-weight:700;cursor:pointer}#fibP .hit small{font-size:14.5px;font-weight:500;display:block}#fibP .hit b{flex:none;font-size:14.5px}.nt{width:100%;border-collapse:collapse;margin-top:12px}.nt td{padding:8px 0;border-top:2px solid var(--pink)}.nt td:nth-child(2){text-align:right;font-weight:700}.nt td:nth-child(3){text-align:right;width:84px;font-weight:700}.nt .High{color:var(--red)}.nt .Low{color:#17733b}#fibs label{display:block;font:400 23px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:8px}#fibs form{display:grid;grid-template-columns:1fr auto;gap:8px}#fibs form .b{width:auto;min-height:50px}#fibT{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#fibT button{min-height:44px;padding:8px 14px;border-radius:99px;border:2.5px solid var(--ink);background:var(--lime);font-weight:700;cursor:pointer}#fibT button[aria-expanded=true]{background:var(--ink);color:#fff}#fibA:not(:empty){margin-top:16px}#fibA .fc{padding:0;border-radius:0;margin:0;border-top:2px solid var(--pink)}#fibA .fc summary{align-items:center;padding:14px 0;text-align:left}#fibA .vd{flex:0 0 auto;white-space:nowrap;text-align:right}#fibA .rule .vd{color:var(--ink)}#fibA .rule.no .vd{color:var(--red)}</style>');
+  const live = !$('live').hidden;
+  const card = `<div id="fibs"><form id="fibF" role="search" autocomplete="off"><label for="fibQ" style="grid-column:1/-1">${live ? 'Or search by name' : 'Search supplements by name'}</label><input id="fibQ" type="search" enterkeyhint="search" placeholder="${live ? 'Heinz beans, oat milk' : 'Magnesium, collagen'}"><button class="b red">Search</button></form>${live ? '' : '<p class="small" style="margin-top:8px">Food search works in the Home Screen app.</p>'}<div id="fibP" aria-live="polite"></div></div>`;
+  const shelf = `<div id="fibL"><h3>Browse nutrition fibs</h3><div id="fibT">${LISTS.map((l, i) => `<button type="button" data-fl="${i}" aria-expanded="false">${esc(l.name)}</button>`).join('')}</div><div id="fibA" aria-live="polite"></div></div>`;
+  $('byHand').insertAdjacentHTML('beforebegin', shelf);
+  if (live) { $('code').closest('.f').insertAdjacentHTML('beforebegin', card); $('fibs').after($('fm'), $('prod')); $('code').closest('.f').style.marginTop = '20px'; } else $('fibL').insertAdjacentHTML('beforebegin', card);
   const rule = p => `<details class="fc myth rule${p.no ? ' no' : ''}"><summary><span>\u201c${esc(p.say)}\u201d</span><span class="vd">${p.no ? 'Not allowed' : 'The rule'}</span></summary><div><p>${esc(p.rule)}</p><p><strong>Look out for:</strong> ${esc(p.spot)}</p><p class="small">Source: <a href="${p.src[1]}">${esc(p.src[0])}</a></p></div></details>`;
   const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`;
   const get = ids => ids.map(id => FACTS.find(f => f.id === id)).filter(Boolean), off = () => document.querySelectorAll('#fibT button').forEach(b => b.setAttribute('aria-expanded', false));
   const head = (t, s) => `<h3 style="margin-bottom:4px">${esc(t)}</h3><p class="small" style="margin-bottom:10px">${s}</p>`;
   function list(i) { const l = LISTS[i]; off(); document.querySelector(`[data-fl="${i}"]`).setAttribute('aria-expanded', true);
     $('fibA').innerHTML = l.ids ? head(l.name, 'Tap one for the answer.') + get(l.ids).map(row).join('') : head('What the words on the front mean', 'UK rules for food packs. Tap one.') + PACK.map(rule).join(''); }
-  $('fibT').onclick = e => { const i = e.target.dataset.fl; if (i == null) return; $('fibQ').value = ''; if (e.target.getAttribute('aria-expanded') === 'true') { $('fibA').innerHTML = ''; off(); } else list(+i); };
+  $('fibT').onclick = e => { const i = e.target.dataset.fl; if (i == null) return; if (e.target.getAttribute('aria-expanded') === 'true') { $('fibA').innerHTML = ''; off(); } else list(+i); };
   /* Anything about safety goes to the Home box, which already handles it. */
-  const home = t => { $('heard').value = t; $('fibQ').value = ''; $('fibA').innerHTML = ''; off(); location.hash = 'play'; setTimeout(() => { $('ask').requestSubmit(); scrollTo(0, 0); }, 80); };
+  const home = t => { $('heard').value = t; $('fibQ').value = ''; $('fibP').innerHTML = ''; location.hash = 'play'; setTimeout(() => { $('ask').requestSubmit(); scrollTo(0, 0); }, 80); };
   let eng; const brain = () => eng || (eng = FIND.engine(FACTS));
   const urgent = t => { const r = brain().right(t); return [t, r].some(x => SECTIONS.crisis(x) || SAFE.danger(x).length || FIND.see(x)); };
-  function find(t, done) {
-    off(); if (t.length < 3) { $('fibA').innerHTML = done && t ? '<p>Type a bit more, such as "low fat".</p>' : ''; return; }
-    if (urgent(t)) { if (done) home(t); else $('fibA').innerHTML = '<button type="button" class="b" id="fibH">See the answer to this</button>'; return; }
-    const p = pack(brain().right(t)), at = LISTS.findIndex(l => l.ids && l.name.toLowerCase().split(' and ').includes(t.toLowerCase())), r = brain().rank(t.replace(/\b(?:low|high|reduced|less|no|source of|rich in)\b/gi, ' ').trim() || t), exact = p.length && p[0].hit, five = /^(?:my )?(?:5|five) ?-?a ?-?day$/i.test(t), f = five ? get(LISTS.find(l => l.name === 'Fruit and veg').ids) : at >= 0 && GEN.test(t) ? get(LISTS[at].ids) : r.hits.filter((h, i) => !SKIP.test(h.f.topic) && h.score > r.hits[0].score * (i ? .5 : 0)).slice(0, 5).map(h => h.f);
-    if (!p.length && !f.length) { $('fibA').innerHTML = done ? '<p><strong>We have not checked that one.</strong> So we will not guess. Try one word, such as sugar, or pick a list above.</p>' : ''; return; }
-    const said = f.length ? head(r.sure || five || at >= 0 ? 'What people say' : 'The closest we have checked', 'Tap one for the answer.') + f.map(row).join('') : '', law = p.length ? '<h3 style="margin-bottom:10px">On the pack</h3>' + p.slice(0, 5).map(rule).join('') : '', gap = '<div style="height:20px"></div>';
-    $('fibA').innerHTML = (exact ? [law, said] : [said, law]).filter(Boolean).join(gap);
+  /* The numbers, added to the top of every product result, scanned or searched. */
+  const table = (n, drink) => `<table class="nt"><caption class="small" style="text-align:left;padding-bottom:6px">Per 100 ${drink ? 'ml' : 'g'}</caption>${NUTS.filter(x => n[x[0]] != null).map(([k, l, , u]) => { const v = level(k, n[k], drink); return `<tr><td>${l}</td><td>${+n[k].toFixed(k === 'kcal' ? 0 : k === 'salt' ? 2 : 1)}${u}</td><td class="${v}">${v}</td></tr>`; }).join('')}</table>`;
+  const show = globalThis.showProduct;
+  if (show) globalThis.showProduct = (name, n, drink) => { show(name, n, drink); $('prod').querySelector('h2')?.insertAdjacentHTML('afterend', table(n, drink) + '<p class="small" style="margin-top:8px">Low, medium and high use the UK front of pack limits.</p>'); };
+  const supps = q => { const l = SHOP.search(q); if (l.length) return l.slice(0, 6); const e = FIND.content(q); return e.length ? SHOP.PRODUCTS.filter(p => e.every(w => FIND.content(p.name).some(k => k === w || (w.length > 4 && FIND.off(w, k, 1) <= 1)))).slice(0, 6) : []; };
+  const hit = (a, t, s, r) => `<button type="button" class="hit" ${a}><span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${r ? `<b>${r}</b>` : ''}</button>`;
+  let last = [], run = 0, saved = {};
+  const clear = () => { $('prod').innerHTML = ''; $('fm').textContent = ''; };
+  async function find(q) {
+    const me = ++run; clear(); last = []; if (q.length < 3) { $('fibP').innerHTML = '<p>Type a bit more, such as "beans".</p>'; return; }
+    if (urgent(q)) return home(q);
+    const s = supps(q), rules = pack(q).filter(p => p.hit), top = (s.length ? `<h3 style="margin:6px 0">Vitamins and supplements</h3>${s.map(p => hit(`data-sp="${p.id}"`, SHOP.label(p), p.per)).join('')}` : '') + (rules.length ? `<h3 style="margin:14px 0 6px">On the pack</h3>${rules.slice(0, 2).map(rule).join('')}` : '');
+    if (!live) { $('fibP').innerHTML = top || '<p>Not in our supplement list. To look up a food, use the Home Screen app.</p>'; return; }
+    $('fibP').innerHTML = top + '<p role="status" style="margin-top:12px">Looking for foods.</p>';
+    let l, why = '';
+    try {
+      const k = q.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\b(?:and|or|not|to)\b/g, ' ').replace(/ +/g, ' ').trim();
+      if (!saved[k]) { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000), r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(k)}&langs=en&page_size=50&fields=code,product_name,brands,quantity,nutriments`, { signal: stop.signal }); clearTimeout(t); if (!r.ok) throw r.status; saved[k] = foods((await r.json()).hits || [], k); }
+      l = saved[k];
+    } catch (e) { why = navigator.onLine === false ? 'You are offline, so we cannot look up foods.' : e === 429 ? 'Too many searches just now. Wait a minute and try again.' : 'Food search is not answering. Try again in a minute, or scan the barcode.'; }
+    if (me !== run) return; last = l || [];
+    $('fibP').innerHTML = top + (last.length ? `<h3 style="margin:14px 0 6px">Foods</h3>${last.map((f, i) => hit(`data-food="${i}"`, f.name, f.size, f.n.kcal != null ? `${Math.round(f.n.kcal)} kcal` : '')).join('')}<p class="small" style="margin-top:8px">Calories are per 100 g or 100 ml. From Open Food Facts volunteers.</p>` : `<p style="margin-top:12px">${why || (s.length ? 'No foods found by that name.' : 'Nothing found by that name. Try the brand and one word, such as "Heinz beans", or scan the barcode.')}</p>`);
   }
-  let wait; $('fibQ').oninput = () => { clearTimeout(wait); wait = setTimeout(() => find($('fibQ').value.trim(), false), 200); };
-  $('fibF').onsubmit = e => { e.preventDefault(); clearTimeout(wait); find($('fibQ').value.trim(), true); $('fibQ').blur(); };
-  $('fibA').addEventListener('click', e => { if (e.target.id === 'fibH') home($('fibQ').value.trim()); });
+  $('fibF').onsubmit = e => { e.preventDefault(); $('fibQ').blur(); find($('fibQ').value.trim()); };
+  $('fibQ').oninput = () => { if (!$('fibQ').value) { run++; $('fibP').innerHTML = ''; clear(); } };
+  $('fibP').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add) { location.hash = 'stack'; const id = b.dataset.add; setTimeout(() => { $('shopL').insertAdjacentHTML('afterbegin', `<button type="button" data-shop="${esc(id)}"></button>`); $('shopL').firstChild.click(); $('shopQ').dispatchEvent(new Event('input')); }, 80); return; }
+    if (b.dataset.sp) {
+      const p = SHOP.byId(b.dataset.sp), nm = i => STACK.NUTRIENTS.find(n => n.id === i.id)?.name || i.id;
+      $('fibP').innerHTML = `<h2 style="font-size:23px">${esc(SHOP.label(p))}</h2><table class="nt"><caption class="small" style="text-align:left;padding-bottom:6px">In ${esc(p.per)}</caption>${p.items.map(i => `<tr><td>${esc(nm(i))}</td><td>${i.amount ? esc(i.amount + ' ' + (i.unit || '')) : STACK.NUTRIENTS.find(n => n.id === i.id)?.herb ? 'Contains it' : 'See the pack'}</td></tr>`).join('')}${p.unknown.map(u => `<tr><td>${esc(u)}</td><td>Not checked</td></tr>`).join('')}</table><button type="button" class="b red" data-add="${esc(p.id)}" style="margin-top:14px">Check it with my supplements</button><p class="small" style="margin-top:10px">Recipes change, so check it against the pack. <a href="${esc(p.src)}">Where we got this</a></p><button type="button" class="lk" data-back="1" style="margin-top:8px">Back to results</button>`; $('fibs').scrollIntoView({ block: 'start' }); return;
+    }
+    if (b.dataset.back) return find($('fibQ').value.trim());
+    const f = last[b.dataset.food]; if (!f) return; const me = ++run;
+    /* Same path as a scan, so the answer is the same. The search result is the backup. */
+    b.querySelector('b').textContent = 'Opening';
+    $('fibP').innerHTML = `<button type="button" class="lk" data-back="1">Back to results</button>`;
+    if ([8, 12, 13].includes(f.code.length)) { $('code').value = f.code; await $('find').onclick({}); }
+    if (me !== run) return; if (!$('prod').querySelector('.nt')) { showProduct(f.name, f.n, f.drink); }
+    $('fm').textContent = ''; $('fibs').scrollIntoView({ block: 'start' });
+  });
 }, 0));
 })();
 
@@ -1567,7 +1613,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('wipe').insertAdjacentHTML('beforebegin', `<details class="fold" id="priv"><summary>Privacy notice</summary>
     ${row('What is saved', 'Your supplements, the conditions and medicines you tick, claims and posts you check, quiz scores, savings, and barcodes you teach Fibber. It is saved on this device only, so anyone who can use this browser could see it.')}
     ${row('Why we ask about your health', 'Only to show the right warnings. Ticking a box is your choice, and you can untick it at any time.')}
-    ${row('What leaves your device', window.claude ? 'If you photograph a label, Claude reads the photo to copy out the amounts. Do not include anything personal in the picture. Barcode photos are read on your device. Your ticks and your supplement list are not sent.' : 'If a food barcode is new to us, its number is looked up on Open Food Facts. The lettering style comes from Google Fonts. Both can see your internet address, as any website can. Your ticks and your supplement list are not sent.')}
+    ${row('What leaves your device', window.claude ? 'If you photograph a label, Claude reads the photo to copy out the amounts. Do not include anything personal in the picture. Barcode photos are read on your device. Your ticks and your supplement list are not sent.' : 'If a food barcode is new to us, its number is looked up on Open Food Facts. If you search for a food by name, the words you type are sent there too. The lettering style comes from Google Fonts. Both can see your internet address, as any website can. Your ticks and your supplement list are not sent.')}
     ${row('Tracking and adverts', 'None. We do not sell or share your information.')}
     ${row('Deleting it', 'Use the button below. It cannot be undone, and we have no copy to restore.')}
     ${row('Contact', CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>. You can also complain to the Information Commissioner\u2019s Office at ico.org.uk.` : 'A contact address has not been added yet. Until then, ask the person who gave you Fibber.')}
@@ -2214,7 +2260,7 @@ else {
   $('byHand').open = false;
   $('mPack').click(); /* Scanning comes first; pasting a post is the second choice. */
 }
-document.querySelector('#pack > p').textContent = 'Works for vitamins and supplements, and for food claims.'.replace(', and for food claims', live ? ' and food' : '');
+document.querySelector('#pack > p').textContent = live ? 'Works for food, vitamins and supplements.' : 'Works for vitamins and supplements.';
 const supp = c => { location.hash = 'stack'; setTimeout(() => SHOP.scan(c), 80); };
 document.addEventListener('click', e => { const c = e.target.dataset?.supp; if (c) supp(c); });
 });
