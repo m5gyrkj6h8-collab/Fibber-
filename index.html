@@ -293,7 +293,10 @@ const ROWS = [
 ];
 const CLAIMS = ROWS.map(([id, topic, say, verdict, why, c, src, url, key, art]) => ({ id, topic, say, verdict, why, catch: c, src, url, key, art }));
 /* What people type when they want the whole list. */
+/* Everyday myths, in the order they show. All are already in the app and all are false. */
+const COMMON = ['vitc', 'detox', 'carbs', 'eggs', 'seed', 'brekkie', 'water', 'natural', 'multi', 'hyper', 'fruit', 'honey', 'juice', 'coffee', 'sweet', 'gluten', 'dairy', 'coco', 'salt', 'toast', 'wine', 'hang', 'sniff', 'mould', 'chick'];
 const LISTS = [
+  ['Common', COMMON, /^(?:the )?(?:(?:most )?(?:common|everyday|popular|general|top|biggest|food|health|nutrition|diet|supplement|vitamin)(?: (?:food|health|nutrition|diet|supplement|vitamin))? )?(?:myths?|misconceptions?|lies|fibs?)[?.!]*$/i],
   ['Menopause', M, /^(?:the |about )?(?:(?:peri|post)[- ]?)?menopause(?: (?:myths?|misconceptions?|facts?|lies))?[?.!]*$/i],
   ['Women\u2019s health', W, /^(?:about )?(?:wom[ae]n'?s?'? health|female health|periods?|contraception)(?: (?:myths?|misconceptions?|facts?|lies))?[?.!]*$/i],
 ];
@@ -309,7 +312,7 @@ if (B) {
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof document === 'undefined') return;
 
-/* Two buttons in the box. Each shows every myth on that subject; tap one for the answer. */
+/* Three buttons in the box. Each shows every myth on that subject; tap one for the answer. */
 /* fibs.js builds the box, so wait until it has. */
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
@@ -318,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   $('ans').insertAdjacentHTML('beforebegin', `<div id="topics">${LISTS.map((l, i) => `<button type="button" data-topic="${i}" aria-expanded="false">${l[0]} myths</button>`).join('')}</div>`);
   const off = () => document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-expanded', false));
   function open(l) {
-    const top = ['hrt', 'menosup', 'mlast', 'mpreg', 'wpain', 'wpillgain', 'wperpreg'], at = x => (top.indexOf(x.id) + 1) || 99, f = FACTS.filter(x => x.topic === l[1]).sort((a, b) => at(a) - at(b)); off(); document.querySelector(`[data-topic="${LISTS.indexOf(l)}"]`).setAttribute('aria-expanded', true);
+    const top = ['hrt', 'menosup', 'mlast', 'mpreg', 'wpain', 'wpillgain', 'wperpreg'], at = x => (top.indexOf(x.id) + 1) || 99, f = Array.isArray(l[1]) ? l[1].map(id => FACTS.find(x => x.id === id)).filter(Boolean) : FACTS.filter(x => x.topic === l[1]).sort((a, b) => at(a) - at(b)); off(); document.querySelector(`[data-topic="${LISTS.indexOf(l)}"]`).setAttribute('aria-expanded', true);
     $('ans').innerHTML = `<h3 style="margin-bottom:4px">${f.length} things people say</h3><p class="small" style="margin-bottom:10px">Tap one for the answer.</p>${f.map(x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`).join('')}`;
   }
   $('topics').onclick = e => { const i = e.target.dataset.topic; if (i == null) return; if (e.target.getAttribute('aria-expanded') === 'true') { $('ans').innerHTML = ''; off(); return; } $('heard').value = ''; open(LISTS[i]); };
