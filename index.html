@@ -745,6 +745,86 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 }));
 })();
 
+</script><script>/* src/lists.js */
+/* Scan page: search or browse nutrition fibs without a barcode.
+   Loaded after search.js. Pack rules checked 31 December 2026 against Business Companion, September 2026. */
+(function () {
+const BC = ['Business Companion, trading standards guidance', 'https://www.businesscompanion.info/sites/default/files/Nutrition-and-health-claims-Permitted-nutrition-claims-Sep-2026.pdf'];
+const ASA = ['Advertising Standards Authority', 'https://www.asa.org.uk/Advice-Training-on-the-rules/Advice-Online-Database/Food-Nutrition-claims.aspx'];
+/* [words on the pack, what the UK rule says, what to look out for, words that find it, 'no' if it is not allowed, source] */
+const PACK = [
+  ['High protein', 'At least 20% of the calories must come from protein.', 'It can still be high in sugar or fat, so check the back.', 'protein'],
+  ['Source of protein', 'At least 12% of the calories must come from protein.', 'This is a lower bar than "high protein".', 'protein'],
+  ['Low fat', 'No more than 3 g of fat per 100 g, or 1.5 g per 100 ml in a drink.', 'It can still be high in sugar.', 'fat|lowfat'],
+  ['Fat free', 'No more than 0.5 g of fat per 100 g or 100 ml.', 'Fat free does not mean sugar free or low in calories.', 'fat|fatfree'],
+  ['90% fat free', 'Saying a food is a percentage "fat free" is not allowed, whatever the number.', '90% fat free would mean it is 10% fat.', 'fat|percent|per cent|\\d+ ?%', 'no'],
+  ['Low saturated fat', 'No more than 1.5 g per 100 g, or 0.75 g per 100 ml in a drink. It must also give no more than 10% of the calories.', 'This is about saturated fat only, not all the fat.', 'fat|sat|saturate[sd]?'],
+  ['Reduced fat or light', 'At least 30% less than similar products. The pack must say what makes it light.', 'Less than usual is not the same as low. Reduced fat cheese can still be high in fat.', 'fat|reduced|light|lite|lighter|diet|less'],
+  ['Low sugar', 'No more than 5 g of sugar per 100 g, or 2.5 g per 100 ml in a drink.', 'Check the fat and salt too.', 'sugars?'],
+  ['Sugar free', 'No more than 0.5 g of sugar per 100 g or 100 ml.', 'It may be sweetened with something else.', 'sugars?|zero|sugarfree|sweetener'],
+  ['No added sugar', 'No sugar can be added, or anything else used to sweeten it, such as honey.', 'It can still have plenty of natural sugar, as fruit juice does. The pack should tell you.', 'sugars?|added|unsweetened|honey|juice'],
+  ['Low calorie', 'No more than 40 calories per 100 g, or 20 per 100 ml in a drink.', 'The rule is per 100 g, not per pack.', 'calories?|kcal|energy|diet'],
+  ['Source of fibre', 'At least 3 g of fibre per 100 g, or 1.5 g per 100 calories.', '"High fibre" needs twice as much.', 'fib(?:re|er)|wholegrain'],
+  ['High fibre', 'At least 6 g of fibre per 100 g, or 3 g per 100 calories.', 'It can still have added sugar, so check cereals and bars.', 'fib(?:re|er)|wholegrain'],
+  ['Low salt', 'No more than 0.3 g of salt per 100 g or 100 ml.', '"Reduced salt" only means at least 25% less than similar products.', 'salt|sodium'],
+  ['Source of vitamins', 'There must be a meaningful amount, and "high in" needs at least twice as much.', 'Added vitamins do not make a sugary food a healthy one.', 'vitamins?|minerals?|iron|calcium|zinc|fortified|added'],
+  ['Omega-3', 'At least 0.3 g of the plant type (ALA), or 40 mg of the fish type (EPA and DHA), per 100 g and per 100 calories. "High" needs double.', 'Check which type it is. The two are not the same.', 'omega ?-?3?|fish oil|flax|dha|epa'],
+  ['Low carb or keto', 'It is not on the UK list of allowed nutrition claims, so packs should not use it.', 'The back of the pack still tells you the carbs and sugar.', 'carbs?|keto|low ?carb|net carbs', 'no', ASA],
+].map(([say, rule, spot, key, no, src]) => ({ say, rule, spot, key, no: !!no, src: src || BC }));
+const LISTS = [
+  ['Pack words', null],
+  ['Sugar', 'honey fruit juice sweet hyper spike energy'],
+  ['Fat', 'seed coco butter lowfat eggs nuts tallow homega ninety'],
+  ['Carbs and fibre', 'carbs gluten toast fibre spud brekkie fast'],
+  ['Protein', 'gshake gmore gtime sbcaa collagen protein'],
+  ['Vitamins', 'multi longer vitc cmax dmax zinc b6 kelp sel bk2 vitd iron'],
+  ['Drinks', 'water coffee juice alkaline electro wine hang sweet energy rawmilk tea'],
+  ['Natural and detox', 'natural detox super acv turmeric gtea cbd approved claims'],
+  ['Salt', 'salt soy electro'],
+  ['Fruit and veg', 'fruit juice pest frozen spud wash'],
+  ['Food scares', 'dairy gm plastic sweet toast pest may bacon'],
+].map(([name, ids]) => ({ name, ids: ids ? ids.split(' ') : null }));
+/* Mood and women's health have their own places on Home. */
+const SKIP = /^(?:Low mood|Depression|Anxiety|ADHD|Menopause|Women's health|Pregnancy)$/;
+const GEN = /^(?:sugars?|fats?|carbs?|fibre|fiber|protein|vitamins?|minerals?|drinks?|salt|natural|detox|fruit|veg|vegetables)$/i;
+/* Pack words that fit what was typed. */
+const pack = t => { const q = String(t).toLowerCase().replace(/[^a-z0-9% ]+/g, ' ').trim(); if (q.length < 3) return [];
+  const l = PACK.filter(p => new RegExp(`(?:^| )(?:${p.key})(?![a-z])`).test(q)), at = p => { const w = p.say.toLowerCase().replace(/[^a-z0-9% ]+/g, ' '); return q.includes(w) ? 0 : w.split(' ').filter(x => q.includes(x)).length ? 1 : 2; };
+  const best = l.filter(p => !at(p)); return best.length ? best.map(p => ({ ...p, hit: true })) : l.sort((a, b) => at(a) - at(b)); };
+const API = { PACK, LISTS, pack }; globalThis.LISTS = API;
+if (typeof module !== 'undefined') module.exports = API;
+if (typeof document === 'undefined') return;
+
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
+  if (!$('byHand') || !$('ask')) return;
+  document.head.insertAdjacentHTML('beforeend', '<style>#fibs{background:#fff;border-radius:26px;padding:16px;margin-top:20px}#fibs label{display:block;font:400 23px/1.1 "Lilita One","Arial Black",sans-serif;margin-bottom:8px}#fibs form{display:grid;grid-template-columns:1fr auto;gap:8px}#fibs form .b{width:auto;min-height:50px}#fibT{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#fibT button{min-height:44px;padding:8px 14px;border-radius:99px;border:2.5px solid var(--ink);background:var(--lime);font-weight:700;cursor:pointer}#fibT button[aria-expanded=true]{background:var(--ink);color:#fff}#fibA:not(:empty){margin-top:16px}#fibA .fc{padding:0;border-radius:0;margin:0;border-top:2px solid var(--pink)}#fibA .fc summary{align-items:center;padding:14px 0;text-align:left}#fibA .vd{flex:0 0 auto;white-space:nowrap;text-align:right}#fibA .rule .vd{color:var(--ink)}#fibA .rule.no .vd{color:var(--red)}</style>');
+  $('byHand').insertAdjacentHTML('beforebegin', `<div id="fibs"><form id="fibF" role="search" autocomplete="off"><label for="fibQ" style="grid-column:1/-1">No barcode? Search fibs</label><input id="fibQ" type="search" enterkeyhint="search" placeholder="Low fat or sugar"><button class="b red">Search</button></form><div id="fibT">${LISTS.map((l, i) => `<button type="button" data-fl="${i}" aria-expanded="false">${esc(l.name)}</button>`).join('')}</div><div id="fibA" aria-live="polite"></div></div>`);
+  const rule = p => `<details class="fc myth rule${p.no ? ' no' : ''}"><summary><span>\u201c${esc(p.say)}\u201d</span><span class="vd">${p.no ? 'Not allowed' : 'The rule'}</span></summary><div><p>${esc(p.rule)}</p><p><strong>Look out for:</strong> ${esc(p.spot)}</p><p class="small">Source: <a href="${p.src[1]}">${esc(p.src[0])}</a></p></div></details>`;
+  const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`;
+  const get = ids => ids.map(id => FACTS.find(f => f.id === id)).filter(Boolean), off = () => document.querySelectorAll('#fibT button').forEach(b => b.setAttribute('aria-expanded', false));
+  const head = (t, s) => `<h3 style="margin-bottom:4px">${esc(t)}</h3><p class="small" style="margin-bottom:10px">${s}</p>`;
+  function list(i) { const l = LISTS[i]; off(); document.querySelector(`[data-fl="${i}"]`).setAttribute('aria-expanded', true);
+    $('fibA').innerHTML = l.ids ? head(l.name, 'Tap one for the answer.') + get(l.ids).map(row).join('') : head('What the words on the front mean', 'UK rules for food packs. Tap one.') + PACK.map(rule).join(''); }
+  $('fibT').onclick = e => { const i = e.target.dataset.fl; if (i == null) return; $('fibQ').value = ''; if (e.target.getAttribute('aria-expanded') === 'true') { $('fibA').innerHTML = ''; off(); } else list(+i); };
+  /* Anything about safety goes to the Home box, which already handles it. */
+  const home = t => { $('heard').value = t; $('fibQ').value = ''; $('fibA').innerHTML = ''; off(); location.hash = 'play'; setTimeout(() => { $('ask').requestSubmit(); scrollTo(0, 0); }, 80); };
+  let eng; const brain = () => eng || (eng = FIND.engine(FACTS));
+  const urgent = t => { const r = brain().right(t); return [t, r].some(x => SECTIONS.crisis(x) || SAFE.danger(x).length || FIND.see(x)); };
+  function find(t, done) {
+    off(); if (t.length < 3) { $('fibA').innerHTML = done && t ? '<p>Type a bit more, such as "low fat".</p>' : ''; return; }
+    if (urgent(t)) { if (done) home(t); else $('fibA').innerHTML = '<button type="button" class="b" id="fibH">See the answer to this</button>'; return; }
+    const p = pack(brain().right(t)), at = LISTS.findIndex(l => l.ids && l.name.toLowerCase().split(' and ').includes(t.toLowerCase())), r = brain().rank(t.replace(/\b(?:low|high|reduced|less|no|source of|rich in)\b/gi, ' ').trim() || t), exact = p.length && p[0].hit, five = /^(?:my )?(?:5|five) ?-?a ?-?day$/i.test(t), f = five ? get(LISTS.find(l => l.name === 'Fruit and veg').ids) : at >= 0 && GEN.test(t) ? get(LISTS[at].ids) : r.hits.filter((h, i) => !SKIP.test(h.f.topic) && h.score > r.hits[0].score * (i ? .5 : 0)).slice(0, 5).map(h => h.f);
+    if (!p.length && !f.length) { $('fibA').innerHTML = done ? '<p><strong>We have not checked that one.</strong> So we will not guess. Try one word, such as sugar, or pick a list above.</p>' : ''; return; }
+    const said = f.length ? head(r.sure || five || at >= 0 ? 'What people say' : 'The closest we have checked', 'Tap one for the answer.') + f.map(row).join('') : '', law = p.length ? '<h3 style="margin-bottom:10px">On the pack</h3>' + p.slice(0, 5).map(rule).join('') : '', gap = '<div style="height:20px"></div>';
+    $('fibA').innerHTML = (exact ? [law, said] : [said, law]).filter(Boolean).join(gap);
+  }
+  let wait; $('fibQ').oninput = () => { clearTimeout(wait); wait = setTimeout(() => find($('fibQ').value.trim(), false), 200); };
+  $('fibF').onsubmit = e => { e.preventDefault(); clearTimeout(wait); find($('fibQ').value.trim(), true); $('fibQ').blur(); };
+  $('fibA').addEventListener('click', e => { if (e.target.id === 'fibH') home($('fibQ').value.trim()); });
+}, 0));
+})();
+
 </script><script>/* src/fibs.js */
 /* Fibber's voice and first screen. Loaded in the head, before the other scripts.
    1. Adds everyday claims and puts them first in the daily three.
