@@ -794,7 +794,7 @@ const LIGHT = { fat: [[3, 17.5], [1.5, 8.75]], saturates: [[1.5, 5], [.75, 2.5]]
 const level = (k, v, drink) => { const l = LIGHT[k]?.[drink ? 1 : 0]; return !l ? '' : v <= l[0] ? 'Low' : v > l[1] ? 'High' : 'Medium'; };
 const NUTS = [['kcal', 'Calories', 'energy-kcal', ' kcal'], ['fat', 'Fat', 'fat', ' g'], ['saturates', 'Saturates', 'saturated-fat', ' g'], ['sugars', 'Sugars', 'sugars', ' g'], ['fibre', 'Fibre', 'fiber', ' g'], ['protein', 'Protein', 'proteins', ' g'], ['salt', 'Salt', 'salt', ' g']];
 /* Turns one Open Food Facts row into something we can show, or nothing if it is no use. */
-const UK = 'en:united-kingdom', plainName = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const UK = 'en:united-kingdom', plainName = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\bbeanz\b/g, 'beans').trim();
 const DRINK = /\b(?:cola|coke|pepsi|lemonade|juice|smoothie|squash|cordial|water|beer|lager|ale|cider|wine|milk|m[iy]lk drink|kombucha|energy drink|fanta|sprite|lucozade|ribena|irn bru|latte|tonic)\b/i, NOTDRINK = /chocolate|\bbar\b|biscuit|cookie|yog|cheese|cake|pudding|cereal|dairy milk|powder|cream|sauce|bread|roll|ice|buttons|sweets|tuna|in water|vinegar/i;
 const isDrink = (name, cats, size) => { const c = [].concat(cats || []); if (c.some(x => /^en:(?:beverages|milks|plant-based-milk|plant-milks|fruit-juices|sodas)/.test(x))) return !/powder|syrup/i.test(name); return !c.length && /\d\s*(?:ml|cl|l|litres?|pints?)\b/i.test(size || '') && DRINK.test(name) && !NOTDRINK.test(name); };
 const food = h => {
@@ -813,7 +813,11 @@ const apart = (a, b) => { const l = Object.keys(SCALE).filter(k => a[k] != null 
 /* Many people add the same product. Show it once, using the entry the others agree with most. */
 const pick = g => {
   const ok = g.filter(f => !f.odd); if (!ok.length) return { ...g[0], of: g.length, agree: 0 };
-  const best = ok.map(f => ({ f, agree: ok.filter(o => apart(f.n, o.n) < 1).length })).sort((a, b) => b.agree - a.agree || ['fat', 'saturates', 'sugars', 'protein', 'salt'].filter(k => b.f.n[k] != null).length - ['fat', 'saturates', 'sugars', 'protein', 'salt'].filter(k => a.f.n[k] != null).length || a.f.worked - b.f.worked || b.f.scans - a.f.scans)[0];
+  const FULL = ['fat', 'saturates', 'sugars', 'protein', 'salt'], same = (a, b) => ['kcal', 'fat', 'sugars', 'protein'].every(k => a[k] === b[k]);
+  const mid = ok.map(f => f.n.kcal).sort((a, b) => a - b)[ok.length >> 1];
+  /* Most agreement, then the most complete, then the exact numbers seen most often, then nearest the middle. */
+  const best = ok.map(f => ({ f, agree: ok.filter(o => apart(f.n, o.n) < 1).length, full: FULL.filter(k => f.n[k] != null).length, twins: ok.filter(o => same(f.n, o.n)).length, off: Math.abs(f.n.kcal - mid) }))
+    .sort((a, b) => b.full - a.full || (Math.abs(b.agree - a.agree) > 1 ? b.agree - a.agree : 0) || b.twins - a.twins || a.off - b.off || b.agree - a.agree || a.f.worked - b.f.worked || b.f.scans - a.f.scans)[0];
   return { ...best.f, of: ok.length, agree: best.agree };
 };
 const foods = (hits, q = '') => {
@@ -825,7 +829,7 @@ const foods = (hits, q = '') => {
   return [...groups.values()].map(pick).map((f, i) => ({ f, i: f.odd ? 900 + i : f.of > 1 && f.agree < 2 ? 500 + i : f.agree > 1 ? i : 100 + i })).sort((a, b) => a.i - b.i).map(x => x.f).slice(0, 10);
 };
 /* What to say about how far to trust a food entry. */
-const trust = f => f.odd ? '<strong>These numbers may be wrong.</strong> The calories do not match the rest, so go by the pack.' : !f.uk ? '<strong>This entry is for another country.</strong> The UK recipe may be different, so go by the pack.' : f.of == null ? '' : f.of > 2 && f.agree > f.of / 2 ? `${f.agree} of ${f.of} UK entries agree on these numbers.` : f.of > 1 && f.agree < 2 ? '<strong>UK entries for this do not agree.</strong> Go by the pack.' : f.agree > 1 ? `${f.agree} UK entries agree on these numbers.` : 'Only one person has added this, so check it against the pack.';
+const trust = f => f.odd ? '<strong>These numbers may be wrong.</strong> The calories do not match the rest, so go by the pack.' : !f.uk ? '<strong>This entry is for another country.</strong> The UK recipe may be different, so go by the pack.' : f.of == null ? '' : f.of > 2 && f.agree > f.of / 2 ? `${f.agree} of ${f.of} UK entries agree on these numbers.` : f.of > 1 && f.agree < 2 ? '<strong>UK entries for this do not agree.</strong> Go by the pack.' : f.agree > 1 ? `${f.agree} of ${f.of} UK entries agree on these numbers.` : 'Only one person has added this, so check it against the pack.';
 const API = { PACK, LISTS, pack, food, foods, level, isDrink, trust }; globalThis.LISTS = API;
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof document === 'undefined') return;
@@ -867,7 +871,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     let l, why = '';
     try {
       const k = q.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\b(?:and|or|not|to)\b/g, ' ').replace(/ +/g, ' ').trim();
-      if (!saved[k]) { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000), r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(`${k} countries:"${UK}"`)}&langs=en&page_size=80&fields=code,product_name,brands,quantity,categories,countries,unique_scans_n,nutriments`, { signal: stop.signal }); clearTimeout(t); if (!r.ok) throw r.status; saved[k] = foods((await r.json()).hits || [], k); }
+      if (!saved[k]) { const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000), r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(`${k.replace(/\bbean[sz]\b/g, '(beans OR beanz)')} countries:"${UK}"`)}&langs=en&page_size=80&fields=code,product_name,brands,quantity,categories,countries,unique_scans_n,nutriments`, { signal: stop.signal }); clearTimeout(t); if (!r.ok) throw r.status; saved[k] = foods((await r.json()).hits || [], k); }
       l = saved[k];
     } catch (e) { why = navigator.onLine === false ? 'You are offline, so we cannot look up foods.' : e === 429 ? 'Too many searches just now. Wait a minute and try again.' : 'Food search is not answering. Try again in a minute, or scan the barcode.'; }
     if (me !== run) return; last = l || [];
