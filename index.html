@@ -796,37 +796,45 @@ const NUTS = [['kcal', 'Calories', 'energy-kcal', ' kcal'], ['fat', 'Fat', 'fat'
 /* Turns one Open Food Facts row into something we can show, or nothing if it is no use. */
 const UK = 'en:united-kingdom', plainName = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\bbeanz\b/g, 'beans').trim();
 const DRINK = /\b(?:cola|coke|pepsi|lemonade|juice|smoothie|squash|cordial|water|beer|lager|ale|cider|wine|milk|m[iy]lk drink|kombucha|energy drink|fanta|sprite|lucozade|ribena|irn bru|latte|tonic)\b/i, NOTDRINK = /chocolate|\bbar\b|biscuit|cookie|yog|cheese|cake|pudding|cereal|dairy milk|powder|cream|sauce|bread|roll|ice|buttons|sweets|tuna|in water|vinegar/i;
+/* Parent companies, which are not the name on the front. */
+const OWNER = /^(?:unilever|mondele|nestle|pepsico|coca cola|the coca|kraft|mars|unknown|sltd)/;
 const isDrink = (name, cats, size) => { const c = [].concat(cats || []); if (c.some(x => /^en:(?:beverages|milks|plant-based-milk|plant-milks|fruit-juices|sodas)/.test(x))) return !/powder|syrup/i.test(name); return !c.length && /\d\s*(?:ml|cl|l|litres?|pints?)\b/i.test(size || '') && DRINK.test(name) && !NOTDRINK.test(name); };
 const food = h => {
   const n = {}, m = h.nutriments || {}; for (const [k, , src] of NUTS) { const v = parseFloat(m[src + '_100g']); if (v >= 0 && v <= (k === 'kcal' ? 950 : 100)) n[k] = v; }
-  const brand = String([].concat(h.brands || '')[0]).split(',')[0].replace(/^[a-z]{2}:/, '').replace(/-/g, ' ').trim(), title = String(h.product_name || '').replace(/\s+/g, ' ').trim(), code = String(h.code || '').replace(/\D/g, '');
+  const brand = String([].concat(h.brands || '')[0] || '').split(',')[0].replace(/^[a-z]{2}:/, '').replace(/-/g, ' ').trim(), title = String(h.product_name || '').replace(/\s+/g, ' ').trim(), code = String(h.code || '').replace(/\D/g, '');
   if (!title || n.kcal == null || Object.keys(n).length < 4) return null; const cap = x => x.replace(/(^|\s)[a-z]/g, c => c.toUpperCase()), first = plainName(brand).split(' ')[0], pt = plainName(title);
   /* Volunteers sometimes type kJ as calories, or a whole pack as 100 g. Fat, carbs and protein should roughly add up to the calories. */
   const carb = parseFloat(m['carbohydrates_100g']), sum = 9 * (n.fat || 0) + 4 * (n.protein || 0) + 4 * (carb >= 0 ? carb : n.sugars || 0) + 2 * (n.fibre || 0), gap = n.kcal - sum;
   const odd = (carb >= 0 && n.fat != null && n.protein != null && gap > Math.max(45, sum * .35)) || -gap > Math.max(45, sum * .35) || n.saturates > n.fat + .5 || n.sugars > carb + .5 || (n.fat || 0) + (n.protein || 0) + (carb >= 0 ? carb : 0) > 105;
-  const land = [].concat(h.countries || h.countries_tags || []), name = first && !pt.split(' ').includes(first) ? `${cap(brand)} ${title}` : title;
-  return { code, n, odd, name, size: String(h.quantity || '').slice(0, 24), drink: isDrink(name, h.categories || h.categories_tags, h.quantity), uk: !land.length || land.includes(UK), scans: +h.unique_scans_n || 0, worked: Object.values(n).filter(v => Math.abs(v * 100 - Math.round(v * 100)) > .001).length };
+  const land = [].concat(h.countries || h.countries_tags || []), name = first && !OWNER.test(plainName(brand)) && !pt.split(' ').includes(first) ? `${cap(brand)} ${title}` : title;
+  return { code, n, odd, name, size: /\d ?(?:g|kg|ml|cl|l|oz|litres?|pints?|grams?|gms?)\b/i.test(h.quantity || '') ? String(h.quantity).replace(/\s*[\u212Ee]\s*$/, '').slice(0, 24) : '', drink: isDrink(name, h.categories || h.categories_tags, h.quantity), uk: !land.length || land.includes(UK), scans: +h.unique_scans_n || 0, worked: Object.values(n).filter(v => Math.abs(v * 100 - Math.round(v * 100)) > .001).length };
 };
 /* How far apart two entries for the same product are. Under 1 means they agree. */
 const SCALE = { kcal: 25, fat: 1.5, saturates: 1.2, sugars: 1.5, protein: 1, salt: .15 };
-const apart = (a, b) => { const l = Object.keys(SCALE).filter(k => a[k] != null && b[k] != null).map(k => Math.abs(a[k] - b[k]) / Math.max(SCALE[k], Math.max(a[k], b[k]) * .06)); return l.length ? Math.max(...l) : 9; };
+const apart = (a, b) => { const l = Object.keys(SCALE).filter(k => a[k] != null && b[k] != null).map(k => Math.abs(a[k] - b[k]) / Math.max(SCALE[k], Math.max(a[k], b[k]) * .1)); return l.length ? Math.max(...l) : 9; };
 /* Many people add the same product. Show it once, using the entry the others agree with most. */
 const pick = g => {
   const ok = g.filter(f => !f.odd); if (!ok.length) return { ...g[0], of: g.length, agree: 0 };
   const FULL = ['fat', 'saturates', 'sugars', 'protein', 'salt'], same = (a, b) => ['kcal', 'fat', 'sugars', 'protein'].every(k => a[k] === b[k]);
   const mid = ok.map(f => f.n.kcal).sort((a, b) => a - b)[ok.length >> 1];
   /* Most agreement, then the most complete, then the exact numbers seen most often, then nearest the middle. */
-  const best = ok.map(f => ({ f, agree: ok.filter(o => apart(f.n, o.n) < 1).length, full: FULL.filter(k => f.n[k] != null).length, twins: ok.filter(o => same(f.n, o.n)).length, off: Math.abs(f.n.kcal - mid) }))
-    .sort((a, b) => b.full - a.full || (Math.abs(b.agree - a.agree) > 1 ? b.agree - a.agree : 0) || b.twins - a.twins || a.off - b.off || b.agree - a.agree || a.f.worked - b.f.worked || b.f.scans - a.f.scans)[0];
-  return { ...best.f, of: ok.length, agree: best.agree };
+  let l = ok.map(f => ({ f, agree: ok.filter(o => apart(f.n, o.n) < 1).length, full: FULL.filter(k => f.n[k] != null).length, twins: ok.filter(o => same(f.n, o.n)).length, off: Math.abs(f.n.kcal - mid) }));
+  const full = Math.max(...l.map(x => x.full)); l = l.filter(x => x.full === full); const most = Math.max(...l.map(x => x.agree)); l = l.filter(x => x.agree >= most - 1);
+  const best = l.sort((a, b) => b.twins - a.twins || a.off - b.off || b.agree - a.agree || a.f.worked - b.f.worked || b.f.scans - a.f.scans)[0], n = { ...best.f.n };
+  /* Fibre is optional on UK packs, so some people leave it out or put 0. Use it when others who agree on the rest have it. */
+  if (!n.fibre) { const v = ok.filter(o => o.n.fibre > 0 && apart(best.f.n, o.n) < 1).map(o => o.n.fibre).sort((a, b) => a - b); if (v.length > 1) n.fibre = v[v.length >> 1]; else if (!best.f.drink) delete n.fibre; }
+  return { ...best.f, n, of: ok.length, agree: best.agree, scans: Math.max(...g.map(f => f.scans)) };
 };
 const foods = (hits, q = '') => {
   const stem = w => w.replace(/(?:es|s)$/, ''), ws = plainName(q).split(' ').filter(w => w.length > 1), miss = f => { const t = plainName(f.name); return ws.filter(w => !t.includes(stem(w))).length; };
-  let l = hits.map(food).filter(f => f && f.uk).map((f, i) => ({ f, miss: miss(f), s: i * .5 - Math.log2(1 + f.scans) * 2 })); if (!l.length) return [];
-  const least = Math.min(...l.map(x => x.miss)); if (least >= ws.length && ws.length) return []; l = l.filter(x => x.miss === least).sort((a, b) => a.s - b.s);
-  const key = f => plainName(f.name.replace(/\d+(?:[.,]\d+)? ?(?:g|kg|ml|cl|l|litres?|pints?)\b.*$/i, '')).split(' ').map(w => w.replace(/s$/, '')).join(''), groups = new Map();
+  /* Words in the name that nobody asked for push it down, so "marmite" finds the jar before the crisps. */
+  const extra = f => new Set(plainName(f.name.replace(/\d+(?:[.,]\d+)? ?(?:g|kg|ml|cl|l|litres?|pints?|x|pk|pack)\b/gi, ' ')).split(' ').filter(w => w && !/^\d+$/.test(w) && !/^(?:the|and|in|of|original|classic|taste|spread|uk|ltd|company)$/.test(w) && !ws.some(q => w.startsWith(stem(q)) || q.startsWith(stem(w))))).size;
+  let l = hits.map(food).filter(f => f && f.uk).map((f, i) => ({ f, i, miss: miss(f) })); if (!l.length) return [];
+  const least = Math.min(...l.map(x => x.miss)); if (least >= ws.length && ws.length) return []; l = l.filter(x => x.miss === least);
+  const key = f => plainName(f.name.replace(/\d+(?:[.,]\d+)? ?(?:g|kg|ml|cl|l|litres?|pints?)\b.*$/i, '')).split(' ').filter(w => !/^(?:the|original|classic|taste|spread)$/.test(w)).map(w => w.replace(/s$/, '')).join(''), groups = new Map();
   for (const { f } of l) { const k = key(f) || f.name; (groups.get(k) || groups.set(k, []).get(k)).push(f); }
-  return [...groups.values()].map(pick).map((f, i) => ({ f, i: f.odd ? 900 + i : f.of > 1 && f.agree < 2 ? 500 + i : f.agree > 1 ? i : 100 + i })).sort((a, b) => a.i - b.i).map(x => x.f).slice(0, 10);
+  const place = new Map(l.map((x, i) => [x.f.code, i]));
+  return [...groups.values()].map(g => { const f = pick(g); return { f, s: extra(f) * 6 + Math.min(...g.map(x => place.get(x.code))) * .15 - Math.log2(1 + f.scans) * 1.5 - (f.agree > 1 ? 2 : 0) + (f.odd ? 500 : 0) }; }).sort((a, b) => a.s - b.s).map(x => x.f).slice(0, 10);
 };
 /* What to say about how far to trust a food entry. */
 const trust = f => f.odd ? '<strong>These numbers may be wrong.</strong> The calories do not match the rest, so go by the pack.' : !f.uk ? '<strong>This entry is for another country.</strong> The UK recipe may be different, so go by the pack.' : f.of == null ? '' : f.of > 2 && f.agree > f.of / 2 ? `${f.agree} of ${f.of} UK entries agree on these numbers.` : f.of > 1 && f.agree < 2 ? '<strong>UK entries for this do not agree.</strong> Go by the pack.' : f.agree > 1 ? `${f.agree} of ${f.of} UK entries agree on these numbers.` : 'Only one person has added this, so check it against the pack.';
@@ -858,7 +866,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const table = (n, drink) => `<table class="nt"><caption class="small" style="text-align:left;padding-bottom:6px">Per 100 ${drink ? 'ml' : 'g'}</caption>${NUTS.filter(x => n[x[0]] != null).map(([k, l, , u]) => { const v = level(k, n[k], drink); return `<tr><td>${l}</td><td>${+n[k].toFixed(k === 'kcal' ? 0 : k === 'salt' ? 2 : 1)}${u}</td><td class="${v}">${v}</td></tr>`; }).join('')}</table>`;
   const show = globalThis.showProduct;
   if (show) globalThis.showProduct = (name, n, drink) => { show(name, n, drink); $('prod').querySelector('h2')?.insertAdjacentHTML('afterend', table(n, drink) + '<p class="small" style="margin-top:8px">Low, medium and high use the UK front of pack limits.</p>'); };
-  const supps = q => { const l = SHOP.search(q); if (l.length) return l.slice(0, 6); const e = FIND.content(q); return e.length ? SHOP.PRODUCTS.filter(p => e.every(w => FIND.content(p.name).some(k => k === w || (w.length > 4 && FIND.off(w, k, 1) <= 1)))).slice(0, 6) : []; };
+  const supps = q => { const l = SHOP.search(q); if (l.length) return l.slice(0, 6); const e = plainName(q).split(' ').filter(w => w.length > 2); return e.length ? SHOP.PRODUCTS.filter(p => { const t = plainName(`${p.brand} ${p.name}`).split(' '); return e.every(w => t.some(k => k === w || k === w + 's' || k + 's' === w || (w.length > 5 && FIND.off(w, k, 1) <= 1))); }).slice(0, 6) : []; };
   const hit = (a, t, s, r) => `<button type="button" class="hit" ${a}><span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${r ? `<b>${r}</b>` : ''}</button>`;
   let last = [], run = 0, saved = {};
   const clear = () => { $('prod').innerHTML = ''; $('fm').textContent = ''; };
@@ -875,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       l = saved[k];
     } catch (e) { why = navigator.onLine === false ? 'You are offline, so we cannot look up foods.' : e === 429 ? 'Too many searches just now. Wait a minute and try again.' : 'Food search is not answering. Try again in a minute, or scan the barcode.'; }
     if (me !== run) return; last = l || [];
-    $('fibP').innerHTML = top + (last.length ? `<h3 style="margin:14px 0 6px">Foods</h3>${last.map((f, i) => hit(`data-food="${i}"`, f.name, f.size, f.odd || (f.of > 1 && f.agree < 2) ? 'Check pack' : f.n.kcal != null ? `${Math.round(f.n.kcal)} kcal` : '')).join('')}<p class="small" style="margin-top:8px">UK products only. Calories are per 100 g or 100 ml. From Open Food Facts volunteers, so check the pack.</p>` : `<p style="margin-top:12px">${why || (s.length ? 'No foods found by that name.' : 'No UK product found by that name. Try the brand and one word, such as "Heinz beans", or scan the barcode.')}</p>`);
+    $('fibP').innerHTML = top + (last.length ? `<h3 style="margin:14px 0 6px">Foods</h3>${last.map((f, i) => hit(`data-food="${i}"`, f.name, f.size, f.odd ? 'Check pack' : f.n.kcal != null ? `${Math.round(f.n.kcal)} kcal` : '')).join('')}<p class="small" style="margin-top:8px">UK products only. Calories are per 100 g or 100 ml. From Open Food Facts volunteers, so check the pack.</p>` : `<p style="margin-top:12px">${why || (s.length ? 'No foods found by that name.' : 'No UK product found by that name. Try the brand and one word, such as "Heinz beans", or scan the barcode.')}</p>`);
   }
   $('fibF').onsubmit = e => { e.preventDefault(); $('fibQ').blur(); find($('fibQ').value.trim()); };
   $('fibQ').oninput = () => { if (!$('fibQ').value) { run++; $('fibP').innerHTML = ''; clear(); } };
