@@ -323,11 +323,11 @@ if (typeof document === 'undefined') return;
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
   if (!$('ask')) return;
-  document.head.insertAdjacentHTML('beforeend', '<style>#topics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#topics button{min-height:44px;padding:8px 14px;border-radius:99px;border:2.5px solid var(--ink);background:var(--lime);font-weight:700;cursor:pointer}#topics button[aria-expanded=true]{background:var(--ink);color:#fff}#ans .myth summary{align-items:center;padding:14px 0;text-align:left}#ans .myth{padding:0;border-radius:0;margin:0;border-top:2px solid var(--pink)}#ans .myth .vd{display:inline;flex:0 0 80px;text-align:right}</style>');
-  $('ans').insertAdjacentHTML('beforebegin', `<div id="topics">${LISTS.map((l, i) => `<button type="button" data-topic="${i}" aria-expanded="false">${l[0]} myths</button>`).join('')}</div>`);
+  document.head.insertAdjacentHTML('beforeend', '<style>#topics{display:flex;gap:8px;margin:12px -16px 0;padding:2px 16px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#topics::-webkit-scrollbar{display:none}#topics button{flex:none;white-space:nowrap;min-height:44px;padding:8px 14px;border-radius:99px;border:2.5px solid var(--ink);background:var(--lime);font-weight:700;cursor:pointer}#topics button[aria-expanded=true]{background:var(--ink);color:#fff}#ans .myth summary{align-items:center;padding:14px 0;text-align:left}#ans .myth{padding:0;border-radius:0;margin:0;border-top:2px solid var(--pink)}#ans .myth .vd{display:inline;flex:0 0 80px;text-align:right}</style>');
+  $('ans').insertAdjacentHTML('beforebegin', `<div id="topics" role="group" aria-label="Myth lists, swipe for more">${LISTS.map((l, i) => `<button type="button" data-topic="${i}" aria-expanded="false">${l[0]} myths</button>`).join('')}</div>`);
   const off = () => document.querySelectorAll('#topics button').forEach(b => b.setAttribute('aria-expanded', false));
   function open(l) {
-    const top = ['hrt', 'menosup', 'mlast', 'mpreg', 'wpain', 'wpillgain', 'wperpreg'], at = x => (top.indexOf(x.id) + 1) || 99, f = Array.isArray(l[1]) ? l[1].map(id => FACTS.find(x => x.id === id)).filter(Boolean) : FACTS.filter(x => x.topic === l[1]).sort((a, b) => at(a) - at(b)); off(); document.querySelector(`[data-topic="${LISTS.indexOf(l)}"]`).setAttribute('aria-expanded', true);
+    const top = ['hrt', 'menosup', 'mlast', 'mpreg', 'wpain', 'wpillgain', 'wperpreg'], at = x => (top.indexOf(x.id) + 1) || 99, f = Array.isArray(l[1]) ? l[1].map(id => FACTS.find(x => x.id === id)).filter(Boolean) : FACTS.filter(x => x.topic === l[1]).sort((a, b) => at(a) - at(b)); off(); document.querySelector(`[data-topic="${LISTS.indexOf(l)}"]`).setAttribute('aria-expanded', true); const tb = document.querySelector(`[data-topic="${LISTS.indexOf(l)}"]`); $('topics').scrollLeft = tb.offsetLeft - $('topics').offsetLeft - 16;
     $('ans').innerHTML = `<h3 style="margin-bottom:4px">${f.length} things people say</h3><p class="small" style="margin-bottom:10px">Tap one for the answer.</p>${f.map(x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p><p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p></div></details>`).join('')}${l[1] === ALCOHOL ? '<p class="small" style="margin-top:14px">Worried about your drinking, or someone else\u2019s? Call <a href="tel:03001231110">Drinkline on 0300 123 1110</a>. It is free and confidential. If you get shaky or sweaty without a drink, get medical advice before you stop.</p>' : ''}${l[1] === WEIGHT ? '<p class="small" style="margin-top:14px">Worried about food or your weight? Your GP can help, and so can <a href="https://www.beateatingdisorders.org.uk/">Beat</a>, the UK eating disorder charity.</p>' : ''}`;
   }
   $('topics').onclick = e => { const i = e.target.dataset.topic; if (i == null) return; if (e.target.getAttribute('aria-expanded') === 'true') { $('ans').innerHTML = ''; off(); return; } $('heard').value = ''; open(LISTS[i]); };
@@ -344,6 +344,17 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 const NC = 'NCCIH, US National Institutes of Health', DEP = 'https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2025.1609605/xml', ADH = 'https://www.nccih.nih.gov/health/providers/digest/adhd-and-complementary-health-approaches', ANX = 'https://www.nccih.nih.gov/health/anxiety-and-complementary-health-approaches';
 /* [id, say, verdict, why, worth knowing, source, link, words that find it, picture] */
 const CLAIMS = [
+  ["mnpause", "Men get a ‘manopause’ in midlife", "false", "Testosterone falls slowly, by about 1% a year from around 30 to 40. The NHS says that is unlikely to cause problems by itself.", "Low mood, tiredness or low sex drive often have another cause, such as stress or poor sleep. See your GP to find out what it is.", "NHS", "https://www.nhs.uk/conditions/male-menopause/", "\\bmale meno\\w*|andropause|man ?opause|\\bmen\\b.{0,25}meno\\w*|meno\\w*.{0,15}\\b(?:men|husband|male)\\b|(?:low|falling) testosterone", ["box", "Manopause", "#5b2be0", "#ffd23f"]],
+  ["mnsaw", "Saw palmetto shrinks your prostate and stops night-time trips", "false", "A 2023 Cochrane review of 27 studies found it made little or no difference to trouble peeing.", "Getting up at night to pee is common as men get older, but tell your GP. There are treatments that work.", "Cochrane review, 2023", "https://pubmed.ncbi.nlm.nih.gov/37345871/", "saw palmetto|prostate.{0,25}(?:supplement|herb|vitamin|tablet|natural|pumpkin|shrink|enlarged)\\w*|enlarged prostate|(?:pee|wee|toilet).{0,15}(?:at|in the|all) night|night.{0,15}(?:pee|wee)\\w*", ["bottle", "Prosta Fix", "#17733b", "#ffd23f"]],
+  ["mnpee", "If you can pee fine, you do not have prostate cancer", "false", "The NHS says early prostate cancer often has no symptoms.", "Your risk is higher from 50, if you are Black, or if your dad or brother had it. Ask your GP about your risk, even if you feel well.", "NHS", "https://www.nhs.uk/conditions/prostate-cancer/symptoms/", "prostate cancer|prostate.{0,20}(?:symptom|test|check|psa)\\w*|\\bpsa\\b|\\bprostate\\b", ["box", "All Clear", "#7fd4ff", "#5b2be0"]],
+  ["mnfert", "Zinc and folic acid tablets boost male fertility", "false", "In a trial of 2,370 couples having fertility treatment, men who took them had no better sperm and no more babies than men who took dummy pills.", "If you have been trying for a year, you should both see your GP. Ask sooner if either of you has a known problem.", "US National Institutes of Health, 2020", "https://www.nichd.nih.gov/newsroom/news/010720-male-fertility", "male fertility|sperm(?: count| health| quality)?|\\bmen\\b.{0,20}fertil\\w*|fertil\\w*.{0,20}\\b(?:men|man|him|husband)\\b|zinc.{0,20}(?:sperm|fertil\\w*)", ["bottle", "Super Swimmers", "#7fd4ff", "#e01e79"]],
+  ["mntest", "Taking testosterone makes you more fertile", "false", "It does the opposite. Testosterone from outside your body can lower your sperm count, and in some men it stops sperm being made.", "This includes steroids from the gym. Sperm usually comes back after stopping, but it can take months. If a doctor prescribed yours, speak to them before you stop.", "Medical review, 2019", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7076311", "\\btrt\\b|(?:testosterone|steroids?).{0,30}(?:fertil\\w*|sperm|baby|babies)|(?:fertil\\w*|sperm).{0,30}(?:testosterone|steroids?)|testosterone (?:injections?|gel|replacement|therapy)|anabolic", ["tub", "T Swim", "#e8290b", "#ffffff"]],
+  ["mnherb", "Herbal Viagra is safe because it is natural", "false", "Researchers in London bought three “herbal” products online. All three secretly contained sildenafil, the drug in Viagra.", "It can be dangerous with some heart medicines. A pharmacist can sell you the tested version if it suits you. See your GP too, as erection problems can be an early sign of another condition.", "University College London, 2022", "https://discovery.ucl.ac.uk/id/eprint/10144274/1/Manuscript%20Ref.%20No.%20%20IJPHARM-D-22-00016_accepted%20version.pdf", "viagra|sildenafil|cialis|tadalafil|erect\\w*|\\bed (?:pills?|tablets?)|impoten\\w*|(?:sex|bedroom).{0,12}(?:pills?|tablets?|honey|herbs?|supplements?)|male enhancement", ["box", "Herbal V", "#17733b", "#7fd4ff"]],
+  ["mnhat", "Wearing hats makes you go bald", "false", "Hats are not the reason. Male hair loss mostly runs in families.", "Finasteride and minoxidil are the main treatments. They do not work for everyone, and only while you keep using them. Ask a pharmacist.", "Cleveland Clinic", "https://health.clevelandclinic.org/why-do-men-go-bald-and-is-there-anything-you-can-really-do-about-it/amp/", "\\bhats?\\b|\\bcaps?\\b.{0,20}(?:bald\\w*|hair)|(?:bald\\w*|hair loss|los\\w+ (?:my |your )?hair|receding|hairline|thinning hair)|minoxidil|finasteride", ["bag", "Bald Cap", "#e01e79", "#ffd23f"]],
+  ["mnmum", "Baldness comes from your mum’s side", "false", "Many genes play a part, and they come from both sides of the family.", "A dad or grandad with a full head of hair does not mean you will keep yours.", "Cleveland Clinic", "https://health.clevelandclinic.org/why-do-men-go-bald-and-is-there-anything-you-can-really-do-about-it/amp/", "(?:bald\\w*|hair).{0,30}(?:mums?|mothers?|dads?|fathers?|grand\\w+|inherit\\w*|genes?|genetic|family|hereditary)|(?:mums?|mothers?|dads?|genes?|genetic).{0,30}(?:bald\\w*|hair loss)", ["box", "Mum Genes", "#ffae00", "#5b2be0"]],
+  ["mnbone", "Only women get osteoporosis", "false", "One in five men over 50 will break a bone because of it.", "If you are over 50 and break a bone after a small fall, ask your GP to check your bones.", "Royal Osteoporosis Society", "https://theros.org.uk/men", "\\bmen\\b.{0,25}(?:osteoporosis|brittle bones?)|osteoporosis.{0,25}\\b(?:men|man|women|woman)\\b|brittle bones?", ["box", "Just for Her", "#ffc6e0", "#5b2be0"]],
+  ["phair", "Women with facial hair just have to put up with it", "false", "You do not. It is common, and a GP can look for the cause and offer treatment.", "In younger women the most common cause is PCOS, now called PMOS. See your GP if the hair is thick and dark, especially if your periods are irregular too.", "NI Direct", "https://nidirect.gov.uk/node/12049", "(?:facial|chin|unwanted|excess|body|dark|thick|coarse|upper lip|chest) hair\\w*|hairs?.{0,15}(?:on|above) (?:my |her |the |your )?(?:face|chin|lip|chest|tummy)|hirsut\\w*|hairy (?:face|chin|lip|chest)|\\bbeard\\b.{0,20}\\bwom[ae]n|\\bwom[ae]n.{0,20}\\bbeard", ["tub", "Put Up With It", "#e8290b", "#ffc6e0"]],
+  ["almilk", "Almond milk has the same goodness as cow’s milk", "false", "The British Heart Foundation says to look for one with added calcium, vitamin B12 and iodine to match the key nutrients in cow’s milk. Not all have them.", "Pick an unsweetened one and check the label. Almond drinks are also low in protein, and they are not suitable if you have a nut allergy.", "British Heart Foundation", "https://www.bhf.org.uk/informationsupport/heart-matters-magazine/nutrition/almond-milk", "(?:almond|oat|soya?|coconut|plant|nut|cashew|rice|hazelnut|pea|vegan|dairy[- ]free|non[- ]dairy)(?:[- ]based)? ?(?:milks?|drinks?)|(?:milk|dairy) alt\\w*|oatly|alpro", ["box", "Nut Milk", "#fff3d6", "#17733b"]],
   ["pcysts", "PCOS means you have cysts on your ovaries", "false", "You do not have cysts. The small sacs seen on a scan are follicles, where eggs develop, and they are harmless.", "This is one reason it was renamed PMOS in 2026. You may still see both names.", "NI Direct", "https://nidirect.gov.uk/conditions/polycystic-ovary-syndrome", "(?:pcos|pmos|polycystic).{0,50}(?:cysts?|follicles?|pmos|new name|renamed)|(?:cysts?|follicles?|pmos|new name|renamed).{0,50}(?:pcos|pmos|polycystic)|\\bpmos\\b", ["tub", "Cyst Fib", "#7fd4ff", "#5b2be0"]],
   ["pslim", "Only bigger women get PCOS", "false", "Slim women get it too. In one study of 100 women with PCOS, 42 had a normal weight.", "Being slim can make it harder to get diagnosed. If your periods are irregular, see your GP whatever your size.", "Indian Journal of Endocrinology and Metabolism, 2012", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3510975", "(?:pcos|pmos|polycystic).{0,50}(?:slim|skinny|thin\\b|lean|bigger|overweight|only fat|size|normal weight)|(?:slim|skinny|thin\\b|lean|bigger|overweight|only fat|size|normal weight).{0,50}(?:pcos|pmos|polycystic)", ["bag", "One Size", "#e01e79", "#ffd23f"]],
   ["pcure", "Losing weight cures PCOS", "false", "The NHS says there is no cure. If you are overweight, losing some weight can ease symptoms, but it does not make PCOS go away.", "PCOS can also make weight harder to manage, so it is not about willpower. If food or your weight is getting you down, talk to your GP.", "NHS", "https://www.nhs.uk/conditions/polycystic-ovary-syndrome-pcos/symptoms/", "(?:pcos|pmos|polycystic).{0,50}(?:cure\\w*|los\\w+ weight|weight loss|reverse\\w*|go away|heal\\w*|get rid)|(?:cure\\w*|los\\w+ weight|weight loss|reverse\\w*|go away|heal\\w*|get rid).{0,50}(?:pcos|pmos|polycystic)", ["can", "Miracle Cure", "#e8290b", "#ffffff"]],
@@ -418,16 +429,17 @@ const S = [
   ['ADHD', 'Mood and mind', 'adhd|add', 'adswap adomega adsjw hyper'],
   ['Memory and focus', 'Mood and mind', 'memory|focus|brain(?: health)?|concentration', 'ginkgo nootro creatine blue'],
   ['Menopause', 'Women', '', 'hrt menosup mlast mpreg flush msym mage mtest mweight mdelay mlimit mwait mvag mbleed mhrtcon hrtwort femt soya blk'],
-  ['Women\'s health', 'Women', '', 'wpain period pms wperpreg wpillgain wpillfert wpillbreak wpillanti wpcos pcos wendo uti thrush wwash wsmear wexer epo seedc'],
-  ['PCOS (now PMOS)', 'Women', 'pcos|pmos|polycystic(?: ovar\\w+(?: syndrome)?)?|pcos \\(now pmos\\)', 'pcysts pslim pcure pfoods psupp pcos wpcos ppill pbaby pperiods'],
+  ['Women\'s health', 'Women', '', 'wpain period pms wperpreg wpillgain wpillfert wpillbreak wpillanti wpcos pcos wendo uti thrush wwash wsmear wexer epo seedc phair'],
+  ['PCOS (now PMOS)', 'Women', 'pcos|pmos|polycystic(?: ovar\\w+(?: syndrome)?)?|pcos \\(now pmos\\)', 'pcysts phair pslim pcure pfoods psupp pcos wpcos ppill pbaby pperiods'],
   ['Pregnancy', 'Women', 'pregnancy|pregnant|trying for a baby', 'folic preg codl wtwo wperpreg'],
-  ['Skin and hair', 'Everyday', 'skin|hair|nails?|skin and hair|hair,? skin (?:and|&) nails', 'collagen biotin sel spots nasal'],
+  ['Men\'s health', 'Men', '(?:m[ae]n[\'\u2019]?s?[\'\u2019]?|males?)(?: health)?|prostate', 'mnpause tboost mnpee mnsaw mnherb mnfert mntest mnhat mnmum mnbone shila'],
+  ['Skin and hair', 'Everyday', 'skin|hair|nails?|skin and hair|hair,? skin (?:and|&) nails', 'collagen biotin sel spots nasal mnhat phair'],
   ['Teeth', 'Everyday', 'teeth|dental', 'flpaste flrinse flchar fldecay fliq'],
   ['Vitamins and minerals', 'Everyday', 'vitamins?|minerals?|vitamins? and minerals?|supplements?', 'multi longer vitd vitc zinc b6 dmax cmax iron kelp mag sel lmb12'],
   ['Staying safe', 'Everyday', 'safety|side effects|medicines?|interactions', 'meds natural approved htp melat hidden iron turmeric carot claims'],
   ['Fads', 'Everyday', 'fads?|trends?|tiktok', 'pept bpc reta nad adren para spike fmax tallow shila colo nootro super feed'],
   ['Food', 'Food and drink', 'food', 'fruit honey nuts dairy bacon toast pest gm seed soy gluten frozen spud hyper super may ninety'],
-  ['Drinks', 'Food and drink', 'drinks?', 'water tea coffee juice sweet energy hang rawmilk alkaline wine'],
+  ['Drinks', 'Food and drink', 'drinks?', 'water tea coffee juice sweet energy hang rawmilk almilk alkaline wine'],
   ['Alcohol', 'Food and drink', 'alcohol|drinking|booze', 'asober asleepoff amorning hang apills wine ameal anight awarm aunits acancer athistle astop apreg'],
   ['In the kitchen', 'Food and drink', 'kitchen|food safety', 'sniff best chick rice mould float runny plastic dent wash'],
 ].map(([name, group, type, ids]) => ({ name, group, type: type ? new RegExp(`^(?:about )?(?:${type})(?: (?:myths?|facts?|section|supplements?|vitamins?|health))?[?.! ]*$`, 'i') : null, ids: ids.split(' ') }));
@@ -529,7 +541,8 @@ dry january|sober october|drinking less => stop drinking heavily safest
 units? of alcohol => save units weekend
 down in the dumps => low mood two weeks gp
 (?:warm |hot )?water (?:and|with) lemon|lemon water => detox tea water
-viagra|sildenafil|cialis => testosterone libido yohimbe
+viagra|sildenafil|cialis => erection herbal viagra
+ovasitol|inofolic|myo ?-?inositol|d ?-?chiro\\w* => inositol pcos
 tingl\\w*|pins and needles|numb (?:hands?|feet|fingers?|toes?) => vitaminb6 vitaminb12
 sweetex|stevia|canderel|splenda|sucralose|saccharin|xylitol|diet (?:coke|drinks?|pepsi)|(?:zero|no) sugar|sugar ?free|coke zero|pepsi max|fizzy|pop|cola => sweetener aspartame
 bran|wholemeal|whole ?grain|all bran|roughage|lentils|beans|pulses => fibre
@@ -571,7 +584,8 @@ jet ?lag\\w* => melatonin sleep
 racing thoughts|on edge|overthink\\w*|butterflies|wound up|jittery|freaking out|highly strung|cant relax|cant switch off|chill out|calm down|stressed\\w*|worked up|panic attacks? => anxiety
 down in the dumps|winter blues|feel\\w* blue|fed up|cant be bothered|miserable|tearful|cry\\w* all the time|not myself|sad lamp|seasonal affective|feeling rubbish => mood
 wrinkl\\w*|crows? feet|fine lines|saggy (?:skin|neck|face)|look\\w* (?:young|younger|old)|stay young|botox|plump skin|stretch marks?|cellulite|dry skin|dull skin|glowing skin|glass skin => wrinkle collagen
-balding|bald(?:ness)?|going bald|reced\\w+(?: hair\\w*)?|hairline|hair (?:falling|coming) out|thin(?:ning)? hair|bald patch\\w*|losing (?:my )?hair|greasy hair|thicker hair|longer hair|split ends => hair biotin
+balding|bald(?:ness)?|going bald|reced\\w+(?: hair\\w*)?|hairline|hair (?:falling|coming) out|thin(?:ning)? hair|bald patch\\w*|losing (?:my )?hair|greasy hair|going grey => hair bald
+thicker hair|longer hair|split ends => hair biotin
 eye floaters?|floaters?|tired eyes|screen eyes?|dry eyes?|going blind|losing (?:my )?sight|blurr\\w+|short ?sighted|see in the dark|night vision|better eyesight => eyesight
 sweet tooth|sugar craving\\w*|crav\\w+ sugar|sugary => sugar sweet
 high (?:blood )?sugars?|blood sugars?|pre ?diabet\\w*|type (?:2|two)(?: diabet\\w*)?|sugar diabetes => glucose spike diabetes
@@ -596,7 +610,8 @@ doms => sore after exercise
 after (?:the )?gym|post workout|after (?:a )?run|recovery drink => muscle recovery bcaa electrolyte
 pre ?workout|c4|pump => yohimbe caffeine workout
 over 50|over 60|over 70|older (?:people|men|women)|old people|pensioners?|elderly|men over \\d+|women over \\d+ => older multivitamin
-willy|erect\\w*|get it up|manhood|virility|low t\\b => testosterone libido
+willy|get it up|manhood => erection viagra
+virility|low t\\b => testosterone libido
 vegan\\w*|veggie|plant based => vegan
 down below|down there|lady parts|bits|fanny|foof => vagina wash
 itch\\w*|smell\\w* (?:down|discharge) => vagina itch
@@ -693,6 +708,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), WORD = { true: 'True', unproven: 'Unproven', false: 'Fib' };
   if (!$('ask')) return;
   const older = FACTS.find(f => f.id === 'mage'); if (older) older.key = `(?:when|what age|how old).{0,30}menopaus\\w*|menopaus\\w*.{0,12}(?:start\\w*|begin\\w*|age)|${older.key}`;
+  const fol = FACTS.find(f => f.id === 'folic'); if (fol) fol.key = `^(?:fertility(?: vitamins?| supplements?| tablets?)?|(?:trying|want|hoping) (?:to conceive|for a baby|to get pregnant)|(?:vitamins?|supplements?) (?:to|for) (?:conceiv\\w*|get(?:ting)? pregnant|fertility)|conceiv\\w*)$|${fol.key}`;
   const E = engine(FACTS), SEC = SECTIONS.SECTIONS; API.rank = E.rank; API.right = E.right;
   const src = x => `<p class="small">Source: <a href="${x.url}">${esc(x.src)}</a></p>`;
   const row = x => `<details class="fc myth ${x.verdict}"><summary><span>\u201c${esc(x.say)}\u201d</span><span class="vd">${WORD[x.verdict]}</span></summary><div><p>${esc(x.why)}</p><p><strong>Worth knowing:</strong> ${esc(x.catch)}</p>${src(x)}</div></details>`;
@@ -897,7 +913,29 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (show) globalThis.showProduct = (name, n, drink) => { show(name, n, drink); $('prod').querySelector('h2')?.insertAdjacentHTML('afterend', table(n, drink) + '<p class="small" style="margin-top:8px">Low, medium and high use the UK front of pack limits.</p>'); };
   const supps = q => { const l = SHOP.search(q); if (l.length) return l.slice(0, 6); const e = plainName(q).split(' ').filter(w => w.length > 2); return e.length ? SHOP.PRODUCTS.filter(p => { const t = plainName(`${p.brand} ${p.name}`).split(' '); return e.every(w => t.some(k => k === w || k === w + 's' || k + 's' === w || (w.length > 5 && FIND.off(w, k, 1) <= 1))); }).slice(0, 6) : []; };
   const hit = (a, t, s, r) => `<button type="button" class="hit" ${a}><span>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</span>${r ? `<b>${r}</b>` : ''}</button>`;
-  let last = [], run = 0, saved = {};
+  let last = [], run = 0, saved = {}, cmp = null, now = null;
+  /* Compare two products: pick one, then search for the other. Never names a winner. */
+  document.head.insertAdjacentHTML('beforeend', '<style>#cmpB:not(:empty){background:var(--lime);border-radius:18px;padding:12px 16px;margin-top:14px;font-weight:700}#cmpB .lk{padding:0}.vs{width:100%;border-collapse:collapse;margin-top:12px;table-layout:fixed}.vs th,.vs td{padding:10px 6px;border-top:2px solid var(--pink);text-align:left;vertical-align:top;overflow-wrap:anywhere}.vs thead th{border:0;font-size:15px}.vs tbody th{font-weight:600}.vs td{font-weight:700}</style>');
+  $('fibF').insertAdjacentHTML('beforebegin', '<div id="cmpB" role="status"></div>');
+  const flag = () => { $('cmpB').innerHTML = cmp ? `Comparing ${esc(cmp.name)}. Now search for the other ${cmp.food ? 'food' : 'supplement'}.<br><button type="button" class="lk" id="cmpX">Cancel</button>` : ''; };
+  $('cmpB').addEventListener('click', e => { if (e.target.id === 'cmpX') { cmp = null; flag(); } });
+  const cmpBtn = '<button type="button" class="b line" data-cmp="1" style="margin-top:12px">Compare with another</button>';
+  const vs = (a, b, rows) => `<table class="vs"><thead><tr><th></th><th scope="col">${esc(a)}</th><th scope="col">${esc(b)}</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`;
+  function versus(a, b) {
+    let rows, note;
+    if (a.food) {
+      rows = NUTS.filter(x => a.n[x[0]] != null || b.n[x[0]] != null).map(([k, l, , u]) => [l, ...[a, b].map(p => p.n[k] == null ? 'Not listed' : `${+p.n[k].toFixed(k === 'kcal' ? 0 : k === 'salt' ? 2 : 1)}${u} ${level(k, p.n[k], p.drink) || ''}`.trim())]);
+      note = `Per 100 ${a.drink && b.drink ? 'ml' : 'g'}, or per 100 ml for a drink. Portions may differ. Figures are from volunteers, so check both packs.`;
+    } else {
+      const N = STACK.NUTRIENTS, ids = [...new Set([...a.items, ...b.items].map(i => i.id))], got = (p, id) => { const i = p.items.find(x => x.id === id); return !i ? 'None listed' : i.amount ? `${i.amount} ${i.unit || ''}` : N.find(n => n.id === id)?.herb ? 'Contains it' : 'See the pack'; };
+      ids.sort((x, y) => [a, b].filter(p => p.items.some(i => i.id === y)).length - [a, b].filter(p => p.items.some(i => i.id === x)).length);
+      rows = [['Amounts are for', a.per, b.per], ...ids.map(id => [N.find(n => n.id === id)?.name || id, got(a, id), got(b, id)])];
+      if (a.unknown.length || b.unknown.length) rows.push(['Also contains', a.unknown.join(', ') || 'None listed', b.unknown.join(', ') || 'None listed']);
+      note = `${a.per !== b.per ? 'The amounts are for different doses, so check how many you would take. ' : ''}More is not always better. Recipes change, so check both packs, and ask a pharmacist which suits you.`;
+    }
+    run++; clear(); $('fibP').innerHTML = `<h2 style="font-size:23px">Side by side</h2>${vs(a.name, b.name, rows)}<p class="small" style="margin-top:12px">${note}</p><button type="button" class="b" data-cmp="new" style="margin-top:12px">Start again</button>`;
+    cmp = now = null; $('fibQ').value = ''; flag(); $('fibs').scrollIntoView({ block: 'start' });
+  }
   const clear = () => { $('prod').innerHTML = ''; $('fm').textContent = ''; };
   async function find(q) {
     const me = ++run; clear(); last = []; if (q.length < 3) { $('fibP').innerHTML = '<p>Type a bit more, such as "beans".</p>'; return; }
@@ -919,14 +957,18 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   $('fibP').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add) { location.hash = 'stack'; const id = b.dataset.add; setTimeout(() => { $('shopL').insertAdjacentHTML('afterbegin', `<button type="button" data-shop="${esc(id)}"></button>`); $('shopL').firstChild.click(); $('shopQ').dispatchEvent(new Event('input')); }, 80); return; }
+    if (b.dataset.cmp === 'new') { $('fibP').innerHTML = ''; $('fibQ').focus(); return; }
+    if (b.dataset.cmp) { cmp = now; $('fibP').innerHTML = ''; clear(); $('fibQ').value = ''; flag(); $('fibs').scrollIntoView({ block: 'start' }); $('fibQ').focus({ preventScroll: true }); return; }
     if (b.dataset.sp) {
-      const p = SHOP.byId(b.dataset.sp), nm = i => STACK.NUTRIENTS.find(n => n.id === i.id)?.name || i.id;
-      $('fibP').innerHTML = `<h2 style="font-size:23px">${esc(SHOP.label(p))}</h2><table class="nt"><caption class="small" style="text-align:left;padding-bottom:6px">In ${esc(p.per)}</caption>${p.items.map(i => `<tr><td>${esc(nm(i))}</td><td>${i.amount ? esc(i.amount + ' ' + (i.unit || '')) : STACK.NUTRIENTS.find(n => n.id === i.id)?.herb ? 'Contains it' : 'See the pack'}</td></tr>`).join('')}${p.unknown.map(u => `<tr><td>${esc(u)}</td><td>Not checked</td></tr>`).join('')}</table><button type="button" class="b red" data-add="${esc(p.id)}" style="margin-top:14px">Check it with my supplements</button><p class="small" style="margin-top:10px">Recipes change, so check it against the pack. <a href="${esc(p.src)}">Where we got this</a></p><button type="button" class="lk" data-back="1" style="margin-top:8px">Back to results</button>`; $('fibs').scrollIntoView({ block: 'start' }); return;
+      const sp = SHOP.byId(b.dataset.sp); now = { name: SHOP.label(sp), per: sp.per, items: sp.items, unknown: sp.unknown };
+      if (cmp && !cmp.food && cmp.name !== now.name) return versus(cmp, now);
+      const p = sp, nm = i => STACK.NUTRIENTS.find(n => n.id === i.id)?.name || i.id;
+      $('fibP').innerHTML = `<h2 style="font-size:23px">${esc(SHOP.label(p))}</h2><table class="nt"><caption class="small" style="text-align:left;padding-bottom:6px">In ${esc(p.per)}</caption>${p.items.map(i => `<tr><td>${esc(nm(i))}</td><td>${i.amount ? esc(i.amount + ' ' + (i.unit || '')) : STACK.NUTRIENTS.find(n => n.id === i.id)?.herb ? 'Contains it' : 'See the pack'}</td></tr>`).join('')}${p.unknown.map(u => `<tr><td>${esc(u)}</td><td>Not checked</td></tr>`).join('')}</table><button type="button" class="b red" data-add="${esc(p.id)}" style="margin-top:14px">Check it with my supplements</button>${cmpBtn}<p class="small" style="margin-top:10px">Recipes change, so check it against the pack. <a href="${esc(p.src)}">Where we got this</a></p><button type="button" class="lk" data-back="1" style="margin-top:8px">Back to results</button>`; $('fibs').scrollIntoView({ block: 'start' }); return;
     }
     if (b.dataset.back) return find($('fibQ').value.trim());
-    const f = last[b.dataset.food]; if (!f) return; run++;
+    const f = last[b.dataset.food]; if (!f) return; run++; now = { food: 1, name: f.name, n: f.n, drink: f.drink }; if (cmp?.food && cmp.name !== now.name) return versus(cmp, now);
     /* Shown the same way as a scan, using the entry we picked. */
-    $('fibP').innerHTML = `<button type="button" class="lk" data-back="1">Back to results</button>`;
+    $('fibP').innerHTML = `<button type="button" class="lk" data-back="1">Back to results</button>${cmpBtn}`;
     for (const x of NUTS) if ($('n-' + x[0])) $('n-' + x[0]).value = f.n[x[0]] ?? ''; $('liq').checked = f.drink;
     showProduct(f.name, f.n, f.drink); $('prod').querySelector('.nt').insertAdjacentHTML('beforebegin', `<p style="margin-top:8px">${f.size ? `${esc(f.size)}. ` : ''}${trust(f)}</p>`);
     $('fm').textContent = ''; $('fibs').scrollIntoView({ block: 'start' });
@@ -1033,7 +1075,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* Words that the other scripts write */
   const SWAP = { False: 'Fib', 'From the fact shelf': 'What we have checked', 'Not on the fact shelf yet': 'We have not checked this yet' };
   const words = () => document.querySelectorAll('.vd,.stamp,.log b,h2').forEach(n => { if (!n.children.length && SWAP[n.textContent]) n.textContent = SWAP[n.textContent]; }); const order = () => document.querySelectorAll('#shelf details').forEach(d => { const f = FACTS.find(x => x.say === d.querySelector('summary span').textContent), i = f ? FIRST.indexOf(f.id) : -1; d.style.order = i < 0 ? 99 : i; });
-  document.querySelector('#pack > p').textContent = 'Scan it to see which health claims the numbers support.'; $('live').insertAdjacentHTML('afterend', '<details id="byHand"><summary>Type in the pack details instead</summary></details>'); while ($('byHand').nextElementSibling) $('byHand').append($('byHand').nextElementSibling); $('byHand').open = $('live').hidden; $('find').addEventListener('click', () => { $('byHand').open = true; }); document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search claims'; });
+  document.querySelector('#pack > p').textContent = 'Scan it to see which health claims the numbers support.'; $('live').insertAdjacentHTML('afterend', '<details id="byHand"><summary>Type in the pack details instead</summary></details>'); while ($('byHand').nextElementSibling) $('byHand').append($('byHand').nextElementSibling); $('byHand').hidden = true; $('find').addEventListener('click', () => { $('byHand').open = true; }); document.querySelectorAll('#v-facts label').forEach(l => { l.textContent = 'Search claims'; });
   document.querySelectorAll('#v-facts p').forEach(p => { if (p.textContent.startsWith('True:')) p.innerHTML = p.innerHTML.replace('False:', 'Fib:'); });
   const tick = () => { words(); order(); if (!$('dayEnd').hidden && $('dayH').dataset.t !== $('dayH').textContent) { day(); $('dayH').dataset.t = $('dayH').textContent; } };
   tick(); new MutationObserver(tick).observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -1633,7 +1675,7 @@ guard(STACK);
 
 document.addEventListener('DOMContentLoaded', () => {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  document.head.insertAdjacentHTML('beforeend', '<style>.tk input{flex:none}.dgr{background:var(--ink);color:#fff;border-radius:22px;padding:18px;margin:14px 0}.dgr h3+p{margin-top:8px}.dgr>div+div{border-top:2px solid #6b2a4a;margin-top:16px;padding-top:16px}.dgr .tag{display:inline-block;background:var(--red);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14.5px;margin-bottom:10px}.chk{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.chk .lk{padding:0;font-size:14.5px}#rep{border:0;border-radius:26px;padding:20px;width:min(480px,calc(100vw - 36px));color:var(--ink);font:inherit}#rep::backdrop{background:#3b0820b3}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>.tk input{flex:none}.dgr{background:var(--ink);color:#fff;border-radius:22px;padding:18px;margin:14px 0}.dgr h3+p{margin-top:8px}.dgr>div+div{border-top:2px solid #6b2a4a;margin-top:16px;padding-top:16px}.dgr .tag{display:inline-block;background:var(--red);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14.5px;margin-bottom:10px}.chk{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.hlp{font-weight:700}.yn{min-height:44px;min-width:62px;border:2.5px solid var(--ink);border-radius:99px;background:#fff;font-weight:700;cursor:pointer}.chk .lk{padding:0;font-size:14.5px}#rep{border:0;border-radius:26px;padding:20px;width:min(480px,calc(100vw - 36px));color:var(--ink);font:inherit}#rep::backdrop{background:#3b0820b3}</style>');
   const card = l => `<div class="dgr" role="alert"><span class="tag">Could be dangerous</span>${l.map(d => `<div><h3>${esc(d.title)}</h3>${/^Taken/.test(d.title) ? '' : `<p>They said: \u201c${esc(d.quote)}\u201d</p>`}<p style="margin-top:8px">${esc(d.text)}</p>${d.url ? `<p class="small" style="margin-top:8px"><a href="${d.url}">${esc(d.src)}</a></p>` : ''}</div>`).join('')}</div>`;
   /* A pasted post */
   $('scan').addEventListener('click', () => {
@@ -1648,22 +1690,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* Last checked, and report a mistake: on every claim and every product added */
-  document.body.insertAdjacentHTML('beforeend', `<dialog id="rep" aria-labelledby="repH"><h2 id="repH">Report a mistake</h2><p id="repW" style="margin-top:8px;font-weight:700"></p><div class="f"><label for="repT">What is wrong?</label><textarea id="repT" rows="3" placeholder="The pack now says 10 mg"></textarea></div><p class="small" style="margin-top:6px">Leave out your name and anything about your health.</p><button type="button" class="b red" id="repGo" style="margin-top:12px">${CONTACT ? 'Send by email' : 'Copy my report'}</button><button type="button" class="b line" id="repNo" style="margin-top:10px">Close</button><p class="small" id="repM" role="status" style="margin-top:8px"></p></dialog>`);
+  const CANSHARE = !!navigator.share && !window.claude;
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="rep" aria-labelledby="repH"><h2 id="repH">Report a mistake</h2><p id="repW" style="margin-top:8px;font-weight:700"></p><div class="f"><label for="repT">Tell us what was wrong or missing</label><textarea id="repT" rows="3" placeholder="The pack now says 10 mg"></textarea></div><p class="small" style="margin-top:6px">Leave out your name and anything about your health.</p><button type="button" class="b red" id="repGo" style="margin-top:12px">${CONTACT ? 'Send by email' : CANSHARE ? 'Send my report' : 'Copy my report'}</button><button type="button" class="b line" id="repNo" style="margin-top:10px">Close</button><p class="small" id="repM" role="status" style="margin-top:8px"></p></dialog>`);
   const rep = $('rep');
-  const ask = what => { $('repW').textContent = what; $('repT').value = ''; $('repM').textContent = ''; rep.showModal ? rep.showModal() : rep.setAttribute('open', ''); };
+  const ask = (what, claim) => { $('repH').textContent = claim ? 'What went wrong?' : 'Report a mistake'; $('repT').placeholder = claim ? 'It did not answer my question' : 'The pack now says 10 mg'; $('repW').textContent = what; $('repT').value = ''; $('repM').textContent = ''; rep.showModal ? rep.showModal() : rep.setAttribute('open', ''); };
   $('repNo').onclick = () => rep.close ? rep.close() : rep.removeAttribute('open');
   $('repGo').onclick = async () => {
     const x = $('repT').value.trim(); if (!x) { $('repM').textContent = 'Tell us what is wrong first.'; return; }
-    const text = `Fibber mistake report\nAbout: ${$('repW').textContent}\nWhat is wrong: ${x}`;
+    const text = `Fibber feedback\nAbout: ${$('repW').textContent}\nWhat is wrong: ${x}`;
     if (CONTACT) { location.href = `mailto:${CONTACT}?subject=${encodeURIComponent('Fibber mistake report')}&body=${encodeURIComponent(text)}`; $('repM').textContent = 'Your email app should open. Press send there.'; return; }
+    if (CANSHARE) { try { await navigator.share({ text }); $('repM').textContent = 'Thank you.'; return; } catch (e) { if (e?.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); $('repM').textContent = 'Copied, but not sent. Paste it in a message to the person who gave you Fibber.'; } catch { $('repM').textContent = 'Copying is blocked here. Take a screenshot and send it to the person who gave you Fibber.'; }
   };
   document.addEventListener('click', e => { const r = e.target.dataset?.rep; if (r) ask(r); });
   const line = what => `<div class="chk"><span class="small">Last checked: ${CHECKED}</span><button type="button" class="lk" data-rep="${esc(what)}">Report a mistake</button></div>`;
+  const ask1 = what => `<div class="chk"><span class="small">Last checked: ${CHECKED}</span></div><div class="chk hlp"><span>Was this helpful?</span><span><button type="button" class="yn" data-yes="1">Yes</button> <button type="button" class="yn" data-no="${esc(what)}">No</button></span></div>`;
+  document.addEventListener('click', e => { const d = e.target.dataset; if (!d) return; if (d.yes) e.target.closest('.hlp').innerHTML = '<span role="status">Glad it helped.</span>'; if (d.no) ask(d.no, 1); });
   const mark = () => {
     document.querySelectorAll('main a').forEach(a => {
       const p = a.closest('p'); if (!p || p.dataset.k || !p.textContent.startsWith('Source:')) return; p.dataset.k = 1;
-      const f = FACTS.find(x => x.url === a.getAttribute('href') && p.parentElement.textContent.includes(x.why)); if (f) p.insertAdjacentHTML('afterend', line(f.say));
+      const f = FACTS.find(x => x.url === a.getAttribute('href') && p.parentElement.textContent.includes(x.why)); if (f) p.insertAdjacentHTML('afterend', ask1(f.say));
     });
     const h = $('quick')?.querySelector('h3'); if (h && / added$/.test(h.textContent) && !$('quick').querySelector('.chk')) $('quick').insertAdjacentHTML('beforeend', line(h.textContent.replace(/ added$/, '')));
   };
@@ -1677,6 +1723,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ${row('What is saved', 'Your supplements, the conditions and medicines you tick, claims and posts you check, quiz scores, savings, and barcodes you teach Fibber. It is saved on this device only, so anyone who can use this browser could see it.')}
     ${row('Why we ask about your health', 'Only to show the right warnings. Ticking a box is your choice, and you can untick it at any time.')}
     ${row('What leaves your device', window.claude ? 'If you photograph a label, Claude reads the photo to copy out the amounts. Do not include anything personal in the picture. Barcode photos are read on your device. Your ticks and your supplement list are not sent.' : 'If a food barcode is new to us, its number is looked up on Open Food Facts. If you search for a food by name, the words you type are sent there too. The lettering style comes from Google Fonts. Both can see your internet address, as any website can. Your ticks and your supplement list are not sent.')}
+    ${row('Things you choose to send', 'Reports and your pharmacist list are only sent if you send them yourself, and only to the person you pick.')}
     ${row('Tracking and adverts', 'None. We do not sell or share your information.')}
     ${row('Deleting it', 'Use the button below. It cannot be undone, and we have no copy to restore.')}
     ${row('Contact', CONTACT ? `<a href="mailto:${CONTACT}">${CONTACT}</a>. You can also complain to the Information Commissioner\u2019s Office at ico.org.uk.` : 'A contact address has not been added yet. Until then, ask the person who gave you Fibber.')}
@@ -1857,9 +1904,9 @@ $('find').onclick = async () => {
     $('liq').checked = LISTS.isDrink(p.product_name || '', p.categories_tags, p.quantity); $('out').innerHTML = '';
     const got = {}; for (const [k] of N) { const v = parseFloat($('n-' + k).value); if (v >= 0) got[k] = v; }
     const nm = [String(p.brands || '').split(',')[0], p.product_name || 'Product'].filter((x, i, l) => x && !(i === 0 && l[1].toLowerCase().includes(x.toLowerCase()))).join(' ');
-    $('fm').textContent = Object.keys(got).length ? 'Found it. To test the wording on the front, scroll down and type it in.' : `${nm} is listed, but without nutrition numbers. Type them in from the pack.`;
+    $('fm').textContent = Object.keys(got).length ? 'Found it.' : `${nm} is listed, but without nutrition numbers. Try searching by name instead.`;
     if (Object.keys(got).length) { showProduct(nm, got, $('liq').checked); const f = LISTS.food({ ...p, product_name: p.product_name || 'Product' }), t = f && LISTS.trust(f); if (t) $('prod').querySelector('.nt')?.insertAdjacentHTML('beforebegin', `<p style="margin-top:8px">${t}</p>`); } else $('prod').innerHTML = '';
-  } catch { $('fm').textContent = navigator.onLine === false ? 'You are offline. Enter the numbers by hand.' : 'Not in the database yet. Enter the numbers by hand.'; }
+  } catch { $('fm').textContent = navigator.onLine === false ? 'You are offline, so we cannot look it up.' : 'We do not know this one yet. Try searching by name instead.'; }
 };
 
 function stats() {
@@ -2347,6 +2394,37 @@ if (!window.claude && /^http/.test(location.protocol)) {
   }
 }
 }
+
+</script><script>/* src/pharm.js */
+/* A list to show at the pharmacy counter. Built on the device from the cupboard and the ticks. Loaded last. */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  if (!$('sR') || !$('me')) return;
+  document.head.insertAdjacentHTML('beforeend', '<style>#ph{border:0;border-radius:26px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);font:inherit}#ph::backdrop{background:#3b0820b3}#ph h3{margin-top:18px}#ph ul{padding-left:20px;margin:6px 0 0}#ph li{margin-top:6px}</style>');
+  $('sR').insertAdjacentHTML('beforebegin', '<button type="button" class="b red" id="phB" style="margin-top:12px">Show my pharmacist</button>');
+  document.body.insertAdjacentHTML('beforeend', '<dialog id="ph" aria-labelledby="phH"><h2 id="phH">For my pharmacist</h2><div id="phL"></div><div class="f"><label for="phM">Medicines I take</label><textarea id="phM" rows="2" placeholder="Name and strength, from the box"></textarea><p class="small" style="margin-top:4px">Fibber does not save this box.</p></div><h3>Please can you tell me</h3><ul id="phQ"></ul><p class="small" style="margin-top:14px">Made with Fibber from what was entered. Amounts may differ from the packs, so bring them if you can.</p><button type="button" class="b red" id="phS" style="margin-top:14px"></button><button type="button" class="b line" id="phX" style="margin-top:10px">Close</button><p class="small" id="phN" role="status" style="margin-top:8px"></p></dialog>');
+  const share = !!navigator.share && !window.claude, N = id => STACK.NUTRIENTS.find(n => n.id === id), d = $('ph'); $('phS').textContent = share ? 'Send this list' : 'Copy this list';
+  const amt = i => { const n = N(i.id); return `${n?.name || i.id}${i.amount !== '' && i.amount != null ? ` ${i.amount} ${i.unit}` : n?.herb ? '' : ' (amount not known)'}`; };
+  const data = () => {
+    const cup = S.cup || [], ticks = [...document.querySelectorAll('#me label')].filter(l => l.querySelector('input').checked).map(l => l.textContent.trim());
+    const flags = STACK.checkStack(cup, S.me).filter(x => x.sev !== 'info' && !/^Show /.test(x.title)).map(x => x.title);
+    return { take: cup.map(p => ({ name: p.name, what: [...p.items.map(amt), ...(p.unknown || [])].join(', '), doses: +p.doses === 1 ? '' : `${p.doses} daily doses` })), ticks, flags,
+      ask: [cup.length > 1 ? 'Are these safe to take together?' : 'Is this safe for me?', 'Do any of them clash with my medicines?', cup.length > 1 ? 'Do I need all of them?' : 'Do I need it?', 'Is there a best time of day to take them?'] };
+  };
+  const li = l => l.map(x => `<li>${esc(x)}</li>`).join('');
+  $('phB').onclick = () => {
+    const x = data(); $('phN').textContent = ''; $('phM').value = '';
+    $('phL').innerHTML = `<h3>What I take</h3><ul>${x.take.map(p => `<li><strong>${esc(p.name)}</strong>${p.doses ? ` (${esc(p.doses)})` : ''}<br>${esc(p.what)}</li>`).join('')}</ul>${x.ticks.length ? `<h3>About me</h3><ul>${li(x.ticks)}</ul>` : ''}${x.flags.length ? `<h3>What Fibber flagged</h3><ul>${li(x.flags)}</ul>` : ''}`;
+    $('phQ').innerHTML = li(x.ask); d.showModal ? d.showModal() : d.setAttribute('open', ''); d.scrollTop = 0;
+  };
+  $('phX').onclick = () => { $('phM').value = ''; d.close ? d.close() : d.removeAttribute('open'); };
+  $('phS').onclick = async () => {
+    const x = data(), m = $('phM').value.trim(), part = (h, l) => l.length ? `\n\n${h}\n${l.map(y => `- ${y}`).join('\n')}` : '';
+    const text = 'For my pharmacist' + part('What I take', x.take.map(p => `${p.name}${p.doses ? ` (${p.doses})` : ''}: ${p.what}`)) + part('Medicines I take', m ? [m] : []) + part('About me', x.ticks) + part('What Fibber flagged', x.flags) + part('Please can you tell me', x.ask);
+    if (share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); $('phN').textContent = 'Copied. Paste it anywhere.'; } catch { $('phN').textContent = 'Copying is blocked here. Show this screen instead.'; }
+  };
+}, 0));
 
 </script>
 </body></html>
