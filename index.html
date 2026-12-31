@@ -798,11 +798,14 @@ const food = h => {
   const n = {}, m = h.nutriments || {}; for (const [k, , src] of NUTS) { const v = parseFloat(m[src + '_100g']); if (v >= 0 && v <= (k === 'kcal' ? 950 : 100)) n[k] = v; }
   const brand = String([].concat(h.brands || '')[0]).split(',')[0].replace(/^[a-z]{2}:/, '').replace(/-/g, ' ').trim(), title = String(h.product_name || '').replace(/\s+/g, ' ').trim(), code = String(h.code || '').replace(/\D/g, '');
   if (!title || Object.keys(n).length < 3) return null; const cap = x => x.replace(/(^|\s)[a-z]/g, c => c.toUpperCase());
-  return { code, n, name: brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${cap(brand)} ${title}` : title, size: String(h.quantity || '').slice(0, 24), drink: /\d\s*(?:ml|cl|l|litres?)\b/i.test(h.quantity || ''), uk: /^0?50/.test(code) };
+  /* Volunteers sometimes type kJ as calories, or a whole pack as 100 g. Fat, carbs and protein should roughly add up to the calories. */
+  const carb = parseFloat(m['carbohydrates_100g']), sum = 9 * (n.fat || 0) + 4 * (n.protein || 0) + 4 * (carb >= 0 ? carb : n.sugars || 0) + 2 * (n.fibre || 0), gap = n.kcal - sum;
+  const odd = (n.kcal != null && ((carb >= 0 && n.fat != null && n.protein != null && gap > Math.max(45, sum * .35)) || -gap > Math.max(45, sum * .35))) || n.saturates > n.fat + .5 || n.sugars > carb + .5 || (n.fat || 0) + (n.protein || 0) + (carb >= 0 ? carb : 0) > 105;
+  return { code, n, odd, name: brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${cap(brand)} ${title}` : title, size: String(h.quantity || '').slice(0, 24), drink: /\d\s*(?:ml|cl|l|litres?)\b/i.test(h.quantity || ''), uk: /^0?50/.test(code) };
 };
 /* UK barcodes first, then the database's own order. The same product listed twice shows once. */
 const foods = (hits, q = '') => { const ws = q.toLowerCase().split(' ').filter(w => w.length > 2), seen = new Set(), l = hits.map(food).filter(Boolean), miss = f => ws.filter(w => !f.name.toLowerCase().includes(w.replace(/s$/, ''))).length;
-  return l.map((f, i) => ({ f, s: i + (f.uk ? 0 : 15) + miss(f) * 12 })).sort((a, b) => a.s - b.s).map(x => x.f).filter(f => { const k = f.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(f.n.kcal ?? -1); return seen.has(k) ? false : seen.add(k); }).slice(0, 10); };
+  return l.map((f, i) => ({ f, s: i + (f.uk ? 0 : 15) + miss(f) * 12 + (f.odd ? 200 : 0) })).sort((a, b) => a.s - b.s).map(x => x.f).filter(f => { const k = f.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(f.n.kcal ?? -1); return seen.has(k) ? false : seen.add(k); }).slice(0, 10); };
 const API = { PACK, LISTS, pack, food, foods, level }; globalThis.LISTS = API;
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof document === 'undefined') return;
@@ -848,7 +851,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       l = saved[k];
     } catch (e) { why = navigator.onLine === false ? 'You are offline, so we cannot look up foods.' : e === 429 ? 'Too many searches just now. Wait a minute and try again.' : 'Food search is not answering. Try again in a minute, or scan the barcode.'; }
     if (me !== run) return; last = l || [];
-    $('fibP').innerHTML = top + (last.length ? `<h3 style="margin:14px 0 6px">Foods</h3>${last.map((f, i) => hit(`data-food="${i}"`, f.name, f.size, f.n.kcal != null ? `${Math.round(f.n.kcal)} kcal` : '')).join('')}<p class="small" style="margin-top:8px">Calories are per 100 g or 100 ml. From Open Food Facts volunteers.</p>` : `<p style="margin-top:12px">${why || (s.length ? 'No foods found by that name.' : 'Nothing found by that name. Try the brand and one word, such as "Heinz beans", or scan the barcode.')}</p>`);
+    $('fibP').innerHTML = top + (last.length ? `<h3 style="margin:14px 0 6px">Foods</h3>${last.map((f, i) => hit(`data-food="${i}"`, f.name, f.size, f.odd ? 'Check pack' : f.n.kcal != null ? `${Math.round(f.n.kcal)} kcal` : '')).join('')}<p class="small" style="margin-top:8px">Calories are per 100 g or 100 ml. From Open Food Facts volunteers.</p>` : `<p style="margin-top:12px">${why || (s.length ? 'No foods found by that name.' : 'Nothing found by that name. Try the brand and one word, such as "Heinz beans", or scan the barcode.')}</p>`);
   }
   $('fibF').onsubmit = e => { e.preventDefault(); $('fibQ').blur(); find($('fibQ').value.trim()); };
   $('fibQ').oninput = () => { if (!$('fibQ').value) { run++; $('fibP').innerHTML = ''; clear(); } };
@@ -866,6 +869,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     $('fibP').innerHTML = `<button type="button" class="lk" data-back="1">Back to results</button>`;
     if ([8, 12, 13].includes(f.code.length)) { $('code').value = f.code; await $('find').onclick({}); }
     if (me !== run) return; if (!$('prod').querySelector('.nt')) { showProduct(f.name, f.n, f.drink); }
+    if (f.odd) $('prod').querySelector('.nt')?.insertAdjacentHTML('beforebegin', '<p style="margin-top:10px"><strong>These numbers do not add up.</strong> Someone may have typed them in wrong, so go by the pack.</p>');
     $('fm').textContent = ''; $('fibs').scrollIntoView({ block: 'start' });
   });
 }, 0));
