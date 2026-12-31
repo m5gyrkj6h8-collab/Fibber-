@@ -804,8 +804,11 @@ const food = h => {
   return { code, n, odd, name: brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${cap(brand)} ${title}` : title, size: String(h.quantity || '').slice(0, 24), drink: /\d\s*(?:ml|cl|l|litres?)\b/i.test(h.quantity || ''), uk: /^0?50/.test(code) };
 };
 /* UK barcodes first, then the database's own order. The same product listed twice shows once. */
-const foods = (hits, q = '') => { const ws = q.toLowerCase().split(' ').filter(w => w.length > 2), seen = new Set(), l = hits.map(food).filter(Boolean), miss = f => ws.filter(w => !f.name.toLowerCase().includes(w.replace(/s$/, ''))).length;
-  return l.map((f, i) => ({ f, s: i + (f.uk ? 0 : 15) + miss(f) * 12 + (f.odd ? 200 : 0) })).sort((a, b) => a.s - b.s).map(x => x.f).filter(f => { const k = f.name.toLowerCase().replace(/[^a-z0-9]/g, '') + Math.round(f.n.kcal ?? -1); return seen.has(k) ? false : seen.add(k); }).slice(0, 10); };
+const foods = (hits, q = '') => { const ws = q.toLowerCase().split(' ').filter(w => w.length > 2), l = hits.map(food).filter(Boolean), miss = f => ws.filter(w => !f.name.toLowerCase().includes(w.replace(/s$/, ''))).length;
+  const key = f => f.name.toLowerCase().replace(/['\u2019]/g, '').replace(/\d+(?:[.,]\d+)? ?(?:g|kg|ml|cl|l|pint)\b.*$/, '').split(/[^\p{L}\p{N}]+/u).map(w => w.replace(/s$/, '')).join(''), groups = new Map();
+  for (const x of l.map((f, i) => ({ f, s: i + (f.uk ? 0 : 15) + miss(f) * 12 + (f.odd ? 200 : 0) })).sort((a, b) => a.s - b.s)) { const k = key(x.f) || x.f.name; (groups.get(k) || groups.set(k, []).get(k)).push(x.f); }
+  /* Many people add the same product. Show it once, using the entry nearest the middle for calories. */
+  return [...groups.values()].map(g => { const ok = g.filter(f => !f.odd && f.n.kcal != null), uk = ok.filter(f => f.uk), use = uk.length > 2 ? uk : ok; if (use.length < 3) return g[0]; const m = use.map(f => f.n.kcal).sort((a, b) => a - b)[use.length >> 1]; return use.find(f => f.n.kcal === m); }).slice(0, 10); };
 const API = { PACK, LISTS, pack, food, foods, level }; globalThis.LISTS = API;
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof document === 'undefined') return;
@@ -869,7 +872,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     $('fibP').innerHTML = `<button type="button" class="lk" data-back="1">Back to results</button>`;
     if ([8, 12, 13].includes(f.code.length)) { $('code').value = f.code; await $('find').onclick({}); }
     if (me !== run) return; if (!$('prod').querySelector('.nt')) { showProduct(f.name, f.n, f.drink); }
-    if (f.odd) $('prod').querySelector('.nt')?.insertAdjacentHTML('beforebegin', '<p style="margin-top:10px"><strong>These numbers do not add up.</strong> Someone may have typed them in wrong, so go by the pack.</p>');
+    if (f.odd) $('prod').querySelector('.nt')?.insertAdjacentHTML('beforebegin', '<p style="margin-top:10px"><strong>These numbers may be wrong.</strong> The calories do not match the rest, so go by the pack.</p>');
     $('fm').textContent = ''; $('fibs').scrollIntoView({ block: 'start' });
   });
 }, 0));
