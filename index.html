@@ -303,7 +303,7 @@ const head = s => `<div class="thead" style="background:${HUE[s.group]}">${pic(s
 
 /* Claims light enough to play with. */
 const PLAY_F = ['hyper', 'super', 'vitc', 'coco', 'dark', 'gturn', 'flchar', 'gknee', 'alkaline', 'coffee', 'gsweat', 'gmore', 'mnmum', 'gluten', 'butter', 'mnhat', 'gstretch', 'flrinse', 'honey', 'fruit', 'gspot', 'adren', 'gbulk', 'gpain', 'salt', 'juice', 'water', 'multi', 'detox', 'gshake', 'chick', 'sniff', 'mould', 'dent', 'float', 'approved', 'almilk'];
-const PLAY_T = ['frozen', 'wash', 'protein', 'feed', 'vitd', 'tea', 'soy', 'runny', 'spud', 'fibre', 'ninety', 'claims', 'best'];
+const PLAY_T = ['frozen', 'wash', 'protein', 'vitd', 'tea', 'soy', 'runny', 'spud', 'fibre', 'ninety', 'claims', 'best'];
 const WEEK = ['gsweat', 'detox', 'salt', 'mnhat', 'flchar', 'super', 'alkaline', 'hyper', 'gpain', 'adren', 'dark', 'gturn', 'coco', 'gbulk'];
 const GRAVE = /^(?:Alcohol|Pregnancy|PCOS|Menopause|Women|Low mood|Depression|Anxiety|ADHD|Staying safe|Weight)/, HARD = /cancer|pregnan|warfarin|medicine|heart attack|stroke|overdose|poison|dementia|diabet|kidney|smoker|children|testosterone|viagra|fertil|prostate|osteopor/i;
 const light = f => PLAY_F.includes(f.id) || PLAY_T.includes(f.id) || !(GRAVE.test(f.topic) || HARD.test(f.say + f.why));
