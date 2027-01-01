@@ -402,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => setTimeout(
     x.drawImage(await load(pack(f), 620, 641), 60, 740, 620, 641); x.drawImage(await load(pal(fib ? 'fib' : f.verdict === 'true' ? 'true' : 'idle', 380), 430, 380), 620, 960, 430, 380);
     x.save(); x.translate(370, 1090); x.rotate(-.2); x.font = big(f.verdict === 'unproven' ? 110 : 170); const word = WORD[f.verdict], bw = x.measureText(word).width + 90, ink = fib ? '#e8290b' : f.verdict === 'true' ? '#17733b' : '#3b0820'; x.fillStyle = '#fff'; x.fillRect(-bw / 2 - 10, -140, bw + 20, 230); x.strokeStyle = ink; x.lineWidth = 16; x.strokeRect(-bw / 2, -130, bw, 210); x.fillStyle = ink; x.fillText(word, 0, f.verdict === 'unproven' ? 15 : 35); x.restore();
     x.fillStyle = '#3b0820'; x.font = txt(43); y = 1500; for (const t of lines(f.why, 930)) { x.fillText(t, 540, y); y += 55; }
-    x.font = txt(31, 500); x.fillText(`Source: ${f.src}`, 540, Math.max(y + 15, 1740), 960); x.font = big(66); x.fillStyle = '#e8290b'; x.fillText('Fibber', 540, 1835); x.fillStyle = '#3b0820'; x.font = txt(34, 700); x.fillText('Wellness, well checked.', 540, 1882);
+    x.font = txt(31, 500); x.fillText(`Source: ${f.src}`, 540, Math.max(y + 15, 1740), 960); x.font = big(66); x.fillStyle = '#e8290b'; x.fillText('Fibber', 540, 1835); x.fillStyle = '#3b0820'; x.font = txt(34, 700); x.fillText(globalThis.FIBBER_PRO ? `Shared by ${FIBBER_PRO.name}, ${FIBBER_PRO.role.toLowerCase()}` : 'Wellness, well checked.', 540, 1882, 960);
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
   API.picture = picture;
@@ -2685,18 +2685,47 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   const li = l => l.map(x => `<li>${esc(x)}</li>`).join('');
   $('phB').onclick = () => {
-    const x = data(); $('phN').textContent = ''; $('phM').value = '';
+    const x = data(); $('phH').textContent = globalThis.FIBBER_PRO ? `For ${FIBBER_PRO.short} or my pharmacist` : 'For my pharmacist'; $('phN').textContent = ''; $('phM').value = '';
     $('phL').innerHTML = `<h3>What I take</h3><ul>${x.take.map(p => `<li><strong>${esc(p.name)}</strong>${p.doses ? ` (${esc(p.doses)})` : ''}<br>${esc(p.what)}</li>`).join('')}</ul>${x.ticks.length ? `<h3>About me</h3><ul>${li(x.ticks)}</ul>` : ''}${x.flags.length ? `<h3>What Fibber flagged</h3><ul>${li(x.flags)}</ul>` : ''}`;
     $('phQ').innerHTML = li(x.ask); d.showModal ? d.showModal() : d.setAttribute('open', ''); d.scrollTop = 0;
   };
   $('phX').onclick = () => { $('phM').value = ''; d.close ? d.close() : d.removeAttribute('open'); };
   $('phS').onclick = async () => {
     const x = data(), m = $('phM').value.trim(), part = (h, l) => l.length ? `\n\n${h}\n${l.map(y => `- ${y}`).join('\n')}` : '';
-    const text = 'For my pharmacist' + part('What I take', x.take.map(p => `${p.name}${p.doses ? ` (${p.doses})` : ''}: ${p.what}`)) + part('Medicines I take', m ? [m] : []) + part('About me', x.ticks) + part('What Fibber flagged', x.flags) + part('Please can you tell me', x.ask);
+    const text = $('phH').textContent + part('What I take', x.take.map(p => `${p.name}${p.doses ? ` (${p.doses})` : ''}: ${p.what}`)) + part('Medicines I take', m ? [m] : []) + part('About me', x.ticks) + part('What Fibber flagged', x.flags) + part('Please can you tell me', x.ask);
     if (share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); $('phN').textContent = 'Copied. Paste it anywhere.'; } catch { $('phN').textContent = 'Copying is blocked here. Show this screen instead.'; }
   };
 }, 0));
+
+</script><script>/* src/pros.js */
+/* Dietitians' own pages. Each gets a link ending in ?for=their-word. Add one line here per person.
+   Only add a real person once they have agreed in writing and their HCPC registration has been checked.
+   They never change a verdict. name, short (first name), role, book (https link), photo (optional https link), note */
+(function () {
+const PROS = {
+  sample: { name: 'Sam Example', short: 'Sam', role: 'Dietitian', book: '', photo: '', note: 'This is a sample page, not a real person.' },
+};
+const API = { PROS }; globalThis.PRO_LIST = PROS;
+if (typeof module !== 'undefined') { module.exports = API; return; }
+if (typeof document === 'undefined') return;
+const word = (new URLSearchParams(location.search).get('for') || '').toLowerCase(); let kept = '';
+try { const s = JSON.parse(localStorage.getItem('fibber') || '{}'); kept = s.pro || ''; } catch {}
+const key = Object.hasOwn(PROS, word) ? word : Object.hasOwn(PROS, kept) ? kept : '';
+if (!key) return;
+const P = globalThis.FIBBER_PRO = { key, ...PROS[key] };
+/* So Add to Home Screen on iPhone keeps this dietitian's link. */
+if (word === key && /iPhone|iPad/.test(navigator.userAgent)) { document.querySelector('link[rel=manifest]')?.remove(); document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-capable" content="yes">'); }
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => setTimeout(() => setTimeout(() => {
+  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); if (!$('tools')) return;
+  S.pro = key; saveS();
+  document.head.insertAdjacentHTML('beforeend', '<style>#pro{background:var(--ink);color:#fff;border-radius:26px;padding:16px 18px;margin:0 0 16px}#pro .pw{display:flex;gap:14px;align-items:center}#pro .pf{flex:none;width:62px;height:62px;border-radius:50%;background:var(--lime);color:var(--ink);display:grid;place-items:center;font:400 28px/1 "Lilita One","Arial Black",sans-serif;object-fit:cover}#pro h2{font-size:24px}#pro .pair{margin-top:14px}#pro .b.line{color:#fff;box-shadow:inset 0 0 0 2.5px #fff}#pro .lk{color:#fff;padding:0;font-size:14.5px}</style>');
+  $('tools').insertAdjacentHTML('beforebegin', `<section id="pro" aria-label="Your dietitian"><div class="pw">${P.photo ? `<img class="pf" src="${esc(P.photo)}" alt="">` : `<span class="pf" aria-hidden="true">${esc(P.short[0])}</span>`}<div><p class="small">${esc(P.role)}</p><h2>${esc(P.name)}</h2></div></div>${P.note ? `<p class="small" style="margin-top:10px">${esc(P.note)}</p>` : ''}<div class="pair"><button type="button" class="b lime" id="proB">Book with ${esc(P.short)}</button><button type="button" class="b line" id="proL">Send my list</button></div><p class="small" id="proM" role="status" style="margin-top:8px"></p><button type="button" class="lk" id="proX">Remove ${esc(P.short)} from my app</button></section>`);
+  $('proB').onclick = () => { if (/^https:\/\//.test(P.book)) window.open(P.book, '_blank', 'noopener'); else $('proM').textContent = `On a real page, this opens ${P.short}\u2019s booking site.`; };
+  $('proL').onclick = () => { if (S.cup?.length) { document.querySelector('[data-tool=phar]').click(); } else { $('proM').textContent = 'Add what you take in the Vitamins tab first. Then come back and tap this.'; } };
+  $('proX').onclick = () => { delete S.pro; delete globalThis.FIBBER_PRO; saveS(); $('pro').remove(); if (word) history.replaceState(null, '', location.pathname + location.hash); };
+}))));
+})();
 
 </script>
 </body></html>
